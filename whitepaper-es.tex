@@ -1,0 +1,342 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[margin=1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{1.5em}
+\setlength{\parskip}{0.3em}
+
+\title{\textbf{Highworth AI: una métrica de confianza comunitaria\\ para el valor de los modelos de IA}}
+\author{Highworth AI\\ highworth.ai}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\noindent
+Los benchmarks miden lo que un modelo puede hacer; no miden lo que un modelo vale.
+Definimos una métrica, la \emph{puntuación worth-it}, como la proporción de
+evaluaciones recopiladas que expresan una disposición positiva a volver a pagar por un
+modelo, contraída mediante inferencia bayesiana. La puntuación es la media posterior de
+un modelo Beta-Binomial con una distribución a priori empírica igual a la media del
+sitio. Los modelos se ordenan por el límite inferior conservador de la distribución
+posterior, no por la estimación puntual. Declaramos explícitamente qué es y qué no es
+la métrica: refleja el sentimiento expresado públicamente por una muestra de
+conveniencia de usuarios activos, no un censo verificado de clientes de pago. Derivamos
+el estimador, cuantificamos su incertidumbre y enumeramos los sesgos conocidos del
+método.
+
+La puntuación es una de tres señales públicas. Las otras dos --- una calificación por
+categoría y un índice de valor ajustado por precio --- se describen en la Sección~8.
+\end{abstract}
+
+\section{Introducción}
+
+El comercio de modelos de IA ha llegado a depender casi exclusivamente de benchmarks
+que actúan como terceros de confianza para ordenar la capacidad. Los benchmarks
+responden a una pregunta: \emph{¿cómo se desempeña este modelo en una prueba?} Un
+comprador hace otra pregunta --- \emph{¿debería confiar a este modelo una tarea real, a
+un precio real, con consecuencias reales?}
+
+Son preguntas complementarias, no rivales. Un benchmark mide la capacidad en
+condiciones controladas; una métrica worth-it mide si los usuarios reales creen que esa
+capacidad justifica su coste. Ninguna sustituye a la otra.
+
+Construimos Highworth AI para responder a la segunda pregunta. El método es simple de
+enunciar y abierto a verificación: recopilamos sentimiento genuino de usuarios en
+comunidades públicas, clasificamos cada evaluación como positiva, negativa o mixta, y
+contraemos la proporción resultante hacia una distribución a priori antes de ordenar
+los modelos de forma conservadora. Este documento especifica el cálculo.
+
+\section{La puntuación worth-it}
+
+Definimos una \emph{evaluación} como una única unidad de evidencia producida por un
+revisor. Cada evaluación se clasifica como \emph{positiva} (el revisor volvería a
+pagar), \emph{negativa} (no lo haría) o \emph{mixta} (ambas, según la tarea). Una
+evaluación mixta no se descarta; cuenta como media positiva y media negativa.
+
+Sean $pos$ el número de evaluaciones positivas, $mix$ el de mixtas y $n$ el total.
+Definimos el número efectivo de aciertos
+\begin{equation}
+k = pos + 0.5 \cdot mix
+\end{equation}
+
+La proporción bruta es $k/n$.
+
+La proporción bruta no es la puntuación. Con dos evaluaciones, ambas positivas, la
+proporción bruta es 100\% --- no porque el modelo sea perfecto, sino porque la muestra
+es dos. Una proporción calculada con un puñado de evaluaciones es ruido disfrazado de
+número. Por eso contraemos cada estimación hacia una distribución a priori, como se
+describe a continuación.
+
+\section{Contracción bayesiana}
+
+Modelamos la proporción real $p$ con un modelo Beta-Binomial. Sea la distribución a
+priori $\mathrm{Beta}(\alpha, \beta)$, donde
+\begin{equation}
+\alpha = M p_0, \qquad \beta = M (1 - p_0)
+\end{equation}
+El parámetro $p_0$ es la media a priori --- la proporción que esperamos antes de ver
+evidencia. El parámetro $M$ es la fuerza de la priori --- el número efectivo de
+pseudo-evaluaciones que se supone existen antes de los datos.
+
+Dados $k$ aciertos efectivos sobre $n$ evaluaciones, la posterior es
+$\mathrm{Beta}(\alpha + k,\ \beta + n - k)$, y su media es
+\begin{equation}
+\mathrm{score}
+= \frac{\alpha + k}{\alpha + \beta + n}
+= \frac{M p_0 + pos + 0.5 \cdot mix}{M + n}
+\end{equation}
+Esta es la puntuación worth-it. Es la media posterior de un modelo Beta-Binomial bajo
+una pérdida cuadrática.
+
+El efecto es deliberado. Un modelo con dos evaluaciones positivas no recibe una
+puntuación del 100\%; es arrastrado hacia $p_0$, con fuerza cuando $n$ es pequeño y
+apenas nada cuando $n$ es grande. El volumen no es un bono añadido sobre la calidad; es
+la cantidad de evidencia que permite que una puntuación alta se sostenga.
+
+\section{La distribución a priori}
+
+La priori $p_0$ ancla toda la escala. Sin ella, el ranking sería propiedad de modelos
+con dos evaluaciones entusiastas, y todo modelo con mil evaluaciones quedaría enterrado
+bajo ellos.
+
+Fijamos $p_0$ en la media ponderada del sitio, recalculada a partir del corpus vivo de
+evaluaciones. En el momento de escribir esto es aproximadamente $0.48$. Todo modelo,
+nuevo o viejo, se mide contra la misma ancla.
+
+Fijamos $M = 15$ para la puntuación acumulada y $M = 10$ para una sola semana. La
+puntuación acumulada es más conservadora; la semanal es más reactiva.
+
+Dos consecuencias siguen y se enuncian por completitud. Primera, $p_0$ es dinámica:
+cuando la media del sitio cambia, toda puntuación cambia ligeramente con ella, incluso
+para un modelo sin evaluaciones nuevas. Segunda, la puntuación publicada está versionada
+(v3.1 en el momento de escribir esto), y las puntuaciones calculadas con fórmulas
+anteriores no se recalculan retroactivamente.
+
+\section{Ponderación de la evidencia}
+
+No toda evidencia tiene el mismo peso.
+
+Los issues de GitHub cuentan con la mitad de peso. Un rastreador de bugs no muestrea a
+los usuarios; muestrea a los descontentos. Las personas que abren issues son, por
+construcción, las personas para quienes el modelo falló. Sumarlos uno a uno con Reddit
+dejaría que quienes reportan bugs hablen por todos los usuarios.
+
+Declaramos con claridad que el factor $0.5$ es una elección de ingeniería, no una
+corrección ajustada. Codifica una intuición direccional --- los rastreadores de issues
+están seleccionados negativamente --- sin afirmar que el valor exacto sea óptimo. Un
+análisis de sensibilidad sobre otros pesos es trabajo pendiente.
+
+Todo otro canal --- Reddit, Hacker News, V2EX, Zhihu, YouTube, Bilibili, foros oficiales
+y blogs independientes --- cuenta con peso $1.0$. La regla es uniforme en todo el sitio.
+
+\section{Incertidumbre y ordenación}
+
+El porcentaje mostrado es la estimación puntual. El ranking no lo es.
+
+Un ranking que ordena por estimación puntual premia al modelo con la evidencia más
+estrecha y la semana más afortunada. Ordenamos en cambio por la puntuación conservadora,
+el cuantil 5\% de la distribución posterior:
+\begin{equation}
+\mathrm{conservative} = p - 1.645 \cdot SE,
+\qquad
+SE = \sqrt{\frac{p(1-p)}{n + M}}
+\end{equation}
+donde $p$ es la proporción contraída y $SE$ su desviación estándar posterior. La
+aproximación normal anterior es una conveniencia; el cuantil de ordenación puede
+calcularse exactamente a partir de la posterior Beta.
+
+Se reportan dos intervalos, distintos, y los nombramos por separado para evitar
+confusión. Para diez evaluaciones con siete positivas ($\hat p = 0.7$):
+
+\begin{itemize}
+\item el \emph{intervalo de confianza frecuentista de Wilson} sobre la proporción bruta
+es aproximadamente 40\%--89\% \cite{wilson1927};
+\item el \emph{intervalo de credibilidad bayesiano} de la posterior
+$\mathrm{Beta}(14.2, 10.8)$ es aproximadamente 37\%--76\%.
+\end{itemize}
+
+La media posterior es 56.8\%. Rangos adyacentes separados por cinco o diez puntos
+pueden ser ruido, y no deben leerse como un orden real.
+
+\section{Consenso}
+
+Una puntuación worth-it cercana al 50\% significa que la comunidad está dividida. Una
+puntuación cercana al 50\% con una muestra grande significa que la división es genuina,
+no un artefacto de números pequeños.
+
+Medimos esto con el consenso
+\begin{equation}
+\mathrm{consensus} = \frac{|worth - not\text{-}worth|}{worth + not\text{-}worth}
+\end{equation}
+El consenso está en $[0, 1]$. Un valor de 1 significa que la comunidad está de acuerdo,
+sea a favor o en contra; un valor de 0 significa que está dividida en partes iguales.
+Subrayamos: un consenso alto significa \emph{acuerdo}, no \emph{aprobación}. Un modelo
+juzgado unánimemente como \emph{no} merecedor tiene consenso 1. La métrica mide
+polarización, no calidad.
+
+\section{Calificaciones e índice de valor}
+
+La puntuación worth-it es una señal. El sitio publica otras dos, y las tres son
+deliberadamente no intercambiables.
+
+Una \emph{calificación} (A+, A, B+, B, C+, C, D) se calcula dentro de una categoría,
+nunca en todo el sitio: un modelo de video y un modelo de chat no se juzgan con la
+misma vara. La calificación es un percentil dentro de la categoría --- A+ es el 5\%
+superior, A el 10\% superior, y así sucesivamente --- de modo que dos modelos con la
+misma puntuación worth-it pueden llevar calificaciones distintas en categorías
+distintas. Una categoría con menos de diez modelos con puntuación no se califica.
+
+Un \emph{índice de valor} combina la puntuación worth-it con un bono por precio, de modo
+que los modelos gratuitos y muy baratos reciben un pequeño impulso. Responde a otra
+pregunta --- \emph{¿vale este modelo su dinero?} --- y no debe leerse como la puntuación
+worth-it misma.
+
+\section{Cálculos}
+
+Consideramos la contracción con una proporción bruta fija. Sean $p_0 = 0.48$ y $M = 15$.
+Para un modelo con un 70\% bruto de positivas, la puntuación worth-it en función del
+tamaño de muestra es
+
+\begin{center}
+\begin{tabular}{r r r r}
+\hline
+evaluaciones $n$ & aciertos $k$ & bruta & puntuación worth-it \\
+\hline
+10   & 7    & 70\% & $(7 + 7.2)/25 = 56.8\%$ \\
+30   & 21   & 70\% & $(21 + 7.2)/45 = 62.7\%$ \\
+100  & 70   & 70\% & $(70 + 7.2)/115 = 67.1\%$ \\
+500  & 350  & 70\% & $(350 + 7.2)/515 = 69.4\%$ \\
+2000 & 1400 & 70\% & $(1400 + 7.2)/2015 = 69.8\%$ \\
+\hline
+\end{tabular}
+\end{center}
+
+La misma proporción bruta del 70\% vale 56.8\% con diez evaluaciones y 69.8\% con dos
+mil. La priori domina la muestra pequeña y retrocede a medida que se acumula evidencia.
+
+Un modelo con dos evaluaciones, ambas positivas, recibe
+\begin{equation}
+\frac{2 + 7.2}{2 + 15} = 54.1\%
+\end{equation}
+Un modelo con cien evaluaciones, todas positivas, recibe
+\begin{equation}
+\frac{100 + 7.2}{100 + 15} = 93.2\%
+\end{equation}
+Un 100\% sobre dos evaluaciones no equivale a un 100\% sobre cien.
+
+Una consecuencia merece nombrarse: la contracción comprime las puntuaciones hacia 48\%.
+La mayoría de los modelos se agrupan cerca de la priori, y una brecha de cinco puntos
+normalmente no es estadísticamente significativa. Preferimos decir «no distinguible»
+antes que fabricar un orden falso.
+
+\section{Integridad de los datos}
+
+Todo el método descansa sobre una suposición: que las evaluaciones son reales.
+
+Toda evaluación almacenada es una cita textual de una fuente pública, atribuida a su
+origen, con un enlace cuando existe. Las evaluaciones en otros idiomas se traducen
+fielmente antes de almacenarse. Si no existe retroalimentación genuina para un modelo,
+el modelo muestra menos evaluaciones --- no evaluaciones fabricadas.
+
+La etiqueta positiva/negativa/mixta se asigna durante la recopilación juzgando el tono
+de la cita textual, y una muestra de etiquetas se revisa a mano. Aún no publicamos una
+tasa de acuerdo entre anotadores; lo declaramos en lugar de ocultarlo. Las reglas de
+inclusión y exclusión --- publicidad, autopromoción y contenido de segunda mano
+reformulado se excluyen --- y la deduplicación entre plataformas se aplican de forma
+uniforme.
+
+El conjunto de datos se publica bajo CC BY 4.0, archivado en Zenodo con un DOI conceptual
+que siempre resuelve al último snapshot semanal \cite{zenodo}.
+
+\section{Limitaciones}
+
+El método tiene límites conocidos, y los declaramos en lugar de ocultarlos.
+
+La muestra es una muestra de conveniencia, no una muestra aleatoria. Buscamos palabras
+clave, abrimos los hilos que coinciden y los citamos textualmente. Esto introduce sesgo
+sistemático: \emph{sesgo de ira} (la gente publica cuando está descontenta),
+\emph{demografía de canales} (Hacker News es más escéptico, Bilibili más entusiasta) y
+\emph{sesgo de lanzamiento} (los modelos nuevos concentran quejas en sus dos primeras
+semanas). Usar múltiples canales reduce la dependencia de una sola fuente, pero no hace
+que los sesgos se cancelen --- y no afirmamos que lo hagan.
+
+No verificamos que todo revisor haya pagado realmente. Una publicación pública que
+expresa disposición a volver a pagar es un sentimiento declarado, no una compra
+observada. La métrica refleja por tanto a la comunidad activa, no un censo verificado de
+clientes de pago.
+
+La priori $p_0$ se estima ella misma a partir de la misma muestra sesgada, de modo que la
+contracción arrastra a todo modelo hacia un valor que es a su vez sesgado. Esto no
+elimina el sesgo; lo reparte uniformemente.
+
+Las versiones se puntúan por separado. Una versión nueva parte de la priori global, no de
+la puntuación de su predecesora; esto es conservador, pero subestima a un sucesor que
+hereda la calidad de un predecesor bien valorado.
+
+\section{Conclusión}
+
+Hemos propuesto una métrica para el valor de los modelos de IA construida sobre un
+sustrato distinto al del benchmark --- complementaria a él, no un reemplazo.
+
+La puntuación worth-it es la media posterior de un modelo Beta-Binomial, ordenada por un
+límite inferior conservador y procedente de evaluaciones textuales y atribuibles. Es una
+medida transparente del sentimiento expresado públicamente, no una pretensión de verdad
+objetiva.
+
+La construimos porque el poder de juzgar un modelo de IA no debería descansar solo en
+quien controla el benchmark, ni en quien escribe el marketing más ruidoso. El método es
+abierto, las muestras son abiertas, los desacuerdos son abiertos --- y toda puntuación
+puede recalcularse a partir de los datos publicados.
+
+\begin{thebibliography}{10}
+
+\bibitem{wilson1927}
+E.~B. Wilson, ``Probable inference, the law of succession, and statistical
+inference,'' \emph{Journal of the American Statistical Association}, vol.~22, no.~158,
+pp.~209--212, 1927.
+
+\bibitem{laplace1814}
+P.~S. Laplace, \emph{Essai philosophique sur les probabilit\'es}, 1814.
+
+\bibitem{carlin2000}
+B.~P. Carlin and T.~A. Louis, \emph{Bayes and Empirical Bayes Methods for Data
+Analysis}, Chapman \& Hall/CRC, 2000.
+
+\bibitem{efron1975}
+B.~Efron and C.~Morris, ``Data analysis using Stein's estimator and its
+generalizations,'' \emph{Journal of the American Statistical Association}, vol.~70,
+no.~350, pp.~311--319, 1975.
+
+\bibitem{efron2010}
+B.~Efron, \emph{Large-Scale Inference: Empirical Bayes Methods for Estimation, Testing,
+and Prediction}, Cambridge University Press, 2010.
+
+\bibitem{agresti1998}
+A.~Agresti and B.~A. Coull, ``Approximate is better than `exact' for interval
+estimation of binomial proportions,'' \emph{The American Statistician}, vol.~52, no.~2,
+pp.~119--126, 1998.
+
+\bibitem{feller1968}
+W.~Feller, \emph{An Introduction to Probability Theory and Its Applications}, Wiley,
+1968.
+
+\bibitem{baumeister2001}
+R.~F. Baumeister, E.~Bratslavsky, C.~Finkenauer, and K.~D. Vohs, ``Bad is stronger
+than good,'' \emph{Review of General Psychology}, vol.~5, no.~4, pp.~323--370, 2001.
+
+\bibitem{zenodo}
+Highworth AI, ``Highworth model scores dataset,'' Zenodo,
+doi:10.5281/zenodo.24710023.
+
+\bibitem{groves2004}
+R.~M. Groves, \emph{Survey Errors and Survey Costs}, Wiley, 2004.
+
+\end{thebibliography}
+
+\end{document}

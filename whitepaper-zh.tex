@@ -1,0 +1,227 @@
+\documentclass[UTF8]{ctexart}
+\usepackage{amsmath,amssymb}
+\usepackage[margin=1in]{geometry}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0.3em}
+
+\title{\textbf{Highworth AI：一种衡量 AI 模型\\「值得与否」的社区信任度量}}
+\author{Highworth AI\\ highworth.ai}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\noindent
+基准测试衡量的是一个模型「能做什么」，而不是它「值不值得」。我们定义一个度量——\emph{worth-it 分数}——它是「表达出愿意再次为某模型付费」的采集评价所占比例的贝叶斯收缩估计。该分数是一个 Beta-Binomial 模型的后验均值，先验取全站均值；排序按后验分布的保守下界，而非点估计。我们明确说明这个度量是什么、不是什么：它反映的是「发声用户」这一便利样本的公开情绪，而非全体付费用户的普查。本文给出估计量的推导、量化其不确定性，并列出该方法已知的偏差。
+
+worth-it 分数是三个公开信号之一，另外两个——类内等级与性价比指数——在第 8 节说明。
+\end{abstract}
+
+\section{引言}
+
+AI 模型市场几乎完全依赖基准测试，作为给「能力」排名的可信第三方。基准回答一个问题：\emph{模型在考场上表现如何？} 而买家问的是另一个问题——\emph{我该不该把一件真实任务，在真实价格与真实后果下，交给这个模型？}
+
+这两个是互补的问题，而非竞争的问题。基准在受控条件下衡量能力；worth-it 度量衡量的是真实用户是否认为这个能力配得上它的价格。两者谁也不能替代谁。
+
+我们建 Highworth AI，就是为了回答第二个问题。方法一句话就能说清，且人人可验证：我们从公开社区采集真实用户情绪，把每条评价分为正面、负面、混合，把得到的比例向一个先验收缩，再按保守规则排序。本文给出这一计算。
+
+\section{worth-it 分数}
+
+我们把一条\emph{评价}定义为单个评测者产生的一单位证据。每条评价分为\emph{正面}（愿意再付费）、\emph{负面}（不愿意）、\emph{混合}（视任务而定）。混合评价不被丢弃，计作半条正面加半条负面。
+
+设 $pos$ 为正面数、$mix$ 为混合数、$n$ 为总数。定义有效成功数
+\begin{equation}
+k = pos + 0.5 \cdot mix
+\end{equation}
+
+原始比例是 $k/n$。
+
+原始比例不是分数。两条评价、都是好评时，原始比例是 100\%——不是因为模型完美，而是因为样本只有两条。由寥寥几条评价算出的比例，是穿上了数字外衣的噪声。因此我们把每个估计都向一个先验收缩，如下所述。
+
+\section{贝叶斯收缩}
+
+我们用 Beta-Binomial 模型刻画真实比例 $p$。设先验为 Beta 分布 $\mathrm{Beta}(\alpha, \beta)$，其中
+\begin{equation}
+\alpha = M p_0, \qquad \beta = M (1 - p_0)
+\end{equation}
+参数 $p_0$ 是先验均值——在见到证据之前我们先验期望的比例；参数 $M$ 是先验强度——假设在数据到来之前就已存在的「虚拟评价」条数。
+
+给定 $k$ 个有效成功、$n$ 条评价，后验是 $\mathrm{Beta}(\alpha + k,\ \beta + n - k)$，其均值为
+\begin{equation}
+\mathrm{score}
+= \frac{\alpha + k}{\alpha + \beta + n}
+= \frac{M p_0 + pos + 0.5 \cdot mix}{M + n}
+\end{equation}
+这就是 worth-it 分数。它是二次损失下 Beta-Binomial 模型的后验均值。
+
+这个设计是刻意的。只有两条好评的模型不会得到 100\%，它会被拉向 $p_0$——样本越少拉得越狠，样本越多几乎不动。评价量不是加在质量上的加分项，它是让高分站得住的证据量。
+
+\section{先验}
+
+先验 $p_0$ 锚定了整把尺子。没有它，榜首会被两条热情好评的模型霸占，而拥有上千条评价的模型会被它们埋没。
+
+我们把 $p_0$ 设为全站加权均值，从实时评价语料中现算，截至本文约为 $0.48$。每一个模型，无论新旧，都对着同一个锚点被度量。
+
+累计分数取 $M = 15$，单周分数取 $M = 10$。累计分数更保守，单周分数更敏感。
+
+有两个推论，为完整性在此说明。第一，$p_0$ 是动态的：全站均分一变，所有模型的分数都会跟着微调，即使某个模型没有新增评价。第二，发布的分数是版本化的（截至本文为 v3.1），早期公式下算出的分数不会回溯重算。
+
+\section{证据加权}
+
+不是所有证据都同等重要。
+
+GitHub issue 按半权重计。一个 bug 跟踪器不抽样用户，它只抽样「不满的人」。提交 issue 的人，从定义上就是模型在他们手里失败的人。把他们和 Reddit 一比一相加，等于让「报错的人」替所有用户发声。
+
+我们如实说明：系数 $0.5$ 是工程选择，不是拟合出来的校正。它表达了一个方向性的直觉——issue 跟踪器是负向选择的——而不声称这个数值是最优的。对不同权重的敏感性分析是待做的工作。
+
+其余渠道——Reddit、Hacker News、V2EX、知乎、YouTube、Bilibili、官方论坛、独立博客——权重都是 $1.0$。这条规则全站统一。
+
+\section{不确定性与排序}
+
+显示出来的百分比是点估计。排序用的不是它。
+
+一个按点估计排序的榜单，会奖励「证据最窄、运气最好」的模型。因此我们按保守分排序，即后验分布的 5\% 分位数：
+\begin{equation}
+\mathrm{conservative} = p - 1.645 \cdot SE,
+\qquad
+SE = \sqrt{\frac{p(1-p)}{n + M}}
+\end{equation}
+其中 $p$ 是收缩后的比例，$SE$ 是它的后验标准差。上面的正态近似只是方便之计，排序分位数可由 Beta 后验精确算出。
+
+我们报告两个不同的区间，并分别命名以避免混淆。十条评价、七条好评（$\hat p = 0.7$）时：
+
+\begin{itemize}
+\item 原始比例上的\emph{频率学派 Wilson 置信区间}约为 40\%--89\% \cite{wilson1927}；
+\item 后验 $\mathrm{Beta}(14.2, 10.8)$ 的\emph{贝叶斯可信区间}约为 37\%--76\%。
+\end{itemize}
+
+后验均值是 56.8\%。相邻名次差五个、十个点，很可能只是噪声，不该被当作真实的优劣。
+
+\section{共识度}
+
+worth-it 分数接近 50\%，意味着社区分裂了。一个接近 50\%、且样本很大的分数，意味着这种分裂是真的，而不是小样本的假象。
+
+我们用共识度度量：
+\begin{equation}
+\mathrm{consensus} = \frac{|worth - not\text{-}worth|}{worth + not\text{-}worth}
+\end{equation}
+共识度取值在 $[0, 1]$。取 1 表示社区一致，无论是一致叫好还是一致唱衰；取 0 表示势均力敌。我们要强调：共识度高意味着\emph{意见一致}，而非\emph{正面认可}。一个被一致认为「不值得」的模型，共识度同样是 1。这个指标衡量的是分歧程度，不是质量高低。
+
+\section{等级与性价比指数}
+
+worth-it 分数只是一个信号。站上还发布另外两个信号，三者刻意不互相替代。
+
+\emph{等级}（A+、A、B+、B、C+、C、D）只在同分类内评，绝不全站混比：视频模型和聊天模型不是同一把尺子。等级是类内百分位——A+ 是前 5\%，A 是前 10\%，以此类推——所以两个 worth-it 分数相同的模型，在不同分类里可能拿到不同的等级。一个分类里不足十个有分数的模型时，不评级。
+
+\emph{性价比指数}把 worth-it 分数与一个价格加成结合起来，免费和很便宜的模型会获得小幅提升。它回答的是另一个问题——\emph{这模型值不值这个钱？}——不能当作 worth-it 分数本身来读。
+
+\section{计算}
+
+我们考察固定原始比例下的收缩。设 $p_0 = 0.48$、$M = 15$。对一个原始 70\% 好评的模型，worth-it 分数随样本量的变化为
+
+\begin{center}
+\begin{tabular}{r r r r}
+\hline
+评价数 $n$ & 成功数 $k$ & 原始 & worth-it 分数 \\
+\hline
+10   & 7    & 70\% & $(7 + 7.2)/25 = 56.8\%$ \\
+30   & 21   & 70\% & $(21 + 7.2)/45 = 62.7\%$ \\
+100  & 70   & 70\% & $(70 + 7.2)/115 = 67.1\%$ \\
+500  & 350  & 70\% & $(350 + 7.2)/515 = 69.4\%$ \\
+2000 & 1400 & 70\% & $(1400 + 7.2)/2015 = 69.8\%$ \\
+\hline
+\end{tabular}
+\end{center}
+
+同样的原始 70\%，十条评价时只值 56.8\%，两千条时值 69.8\%。先验主导小样本，随证据累积而退场。
+
+两条评价、都是好评的模型，得到
+\begin{equation}
+\frac{2 + 7.2}{2 + 15} = 54.1\%
+\end{equation}
+一百条评价、都是好评的模型，得到
+\begin{equation}
+\frac{100 + 7.2}{100 + 15} = 93.2\%
+\end{equation}
+两条评价的 100\% 不等于一百条评价的 100\%。
+
+有一个推论值得点名：收缩会把分数压向 48\%。大多数模型都聚在均值附近，五个百分点的差距通常没有统计意义。我们宁愿说「暂无法区分」，也不制造一个虚假的名次。
+
+\section{数据完整性}
+
+整套方法建立在一个假设之上：评价是真的。
+
+每条入库评价，都是来自公开来源的逐字引用，标注出处，有链接的附链接。非英文评价入库前忠实翻译。如果一个模型没有真实反馈，它就显示更少的评价——而不是编造的评价。
+
+正面/负面/混合标签在采集时依据逐字引用的语气判定，并有人工抽检。我们目前尚未发布标注者一致率，这一点我们如实说明，而非隐瞒。评价的纳入与排除规则——广告、自我推广、二手转述被排除——以及跨平台去重，都是统一执行的。
+
+数据集以 CC BY 4.0 开放发布，存档于 Zenodo，用 concept DOI 永久指向最新快照 \cite{zenodo}。
+
+\section{局限性}
+
+该方法有已知的局限，我们把它写出来，而不是藏起来。
+
+样本是便利抽样，不是随机抽样。我们搜关键词、打开命中的帖子、逐字摘录，这引入了系统性偏差：\emph{愤怒偏差}（不满时才发帖）、\emph{渠道人群}（Hacker News 更挑剔，Bilibili 更热情）、\emph{发布偏差}（新模型头两周集中差评）。用多个渠道能降低对单一来源的依赖，但不会让偏差相互抵消——我们也不这样声称。
+
+我们不验证每个评测者是否真的付过费。一条表达「愿意再付费」的公开帖子是一种陈述性意愿，不是一次被观测到的购买。因此这个度量反映的是发声社区，而非经过核验的付费用户普查。
+
+先验 $p_0$ 本身也来自同一批有偏样本，因此收缩会把每个模型都拉向一个自身也有偏的值。这不消除偏差，只是把偏差均匀摊到全站。
+
+版本分开计分。新版本从全局先验起步，而不是从它的前任分数起步；这更保守，却会低估一个继承了良好口碑的继作。
+
+\section{结语}
+
+我们提出了一种建立在与基准测试不同地基之上的 AI 模型度量——它与基准互补，而非替代。
+
+worth-it 分数是一个 Beta-Binomial 模型的后验均值，按保守下界排序，来自逐字、可溯源的评价。它是公开情绪的一种透明度量，不是对客观真理的声称。
+
+我们做这件事，是因为判断一个 AI 模型的权力，不该只属于掌控基准测试的人，也不该只属于把营销喊得最响的人。方法公开，样本公开，分歧公开——而每一个分数，都能用公开数据复算。
+
+\begin{thebibliography}{10}
+
+\bibitem{wilson1927}
+E.~B. Wilson, ``Probable inference, the law of succession, and statistical
+inference,'' \emph{Journal of the American Statistical Association}, vol.~22, no.~158,
+pp.~209--212, 1927.
+
+\bibitem{laplace1814}
+P.~S. Laplace, \emph{Essai philosophique sur les probabilit\'es}, 1814.
+
+\bibitem{carlin2000}
+B.~P. Carlin and T.~A. Louis, \emph{Bayes and Empirical Bayes Methods for Data
+Analysis}, Chapman \& Hall/CRC, 2000.
+
+\bibitem{efron1975}
+B.~Efron and C.~Morris, ``Data analysis using Stein's estimator and its
+generalizations,'' \emph{Journal of the American Statistical Association}, vol.~70,
+no.~350, pp.~311--319, 1975.
+
+\bibitem{efron2010}
+B.~Efron, \emph{Large-Scale Inference: Empirical Bayes Methods for Estimation, Testing,
+and Prediction}, Cambridge University Press, 2010.
+
+\bibitem{agresti1998}
+A.~Agresti and B.~A. Coull, ``Approximate is better than `exact' for interval
+estimation of binomial proportions,'' \emph{The American Statistician}, vol.~52, no.~2,
+pp.~119--126, 1998.
+
+\bibitem{feller1968}
+W.~Feller, \emph{An Introduction to Probability Theory and Its Applications}, Wiley,
+1968.
+
+\bibitem{baumeister2001}
+R.~F. Baumeister, E.~Bratslavsky, C.~Finkenauer, and K.~D. Vohs, ``Bad is stronger
+than good,'' \emph{Review of General Psychology}, vol.~5, no.~4, pp.~323--370, 2001.
+
+\bibitem{zenodo}
+Highworth AI, ``Highworth model scores dataset,'' Zenodo,
+doi:10.5281/zenodo.24710023.
+
+\bibitem{groves2004}
+R.~M. Groves, \emph{Survey Errors and Survey Costs}, Wiley, 2004.
+
+\end{thebibliography}
+
+\end{document}
