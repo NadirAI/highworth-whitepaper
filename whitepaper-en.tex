@@ -94,39 +94,34 @@ evidence that lets a high score stand.
 
 \section{The prior}
 
-The prior $p_0$ anchors the entire scale. Without it, the leaderboard would be owned by
+The prior anchors the entire scale. Without it, the leaderboard would be owned by
 models with two enthusiastic evaluations, and every model with a thousand evaluations
 would be buried under them.
 
-We set $p_0$ to the site-wide weighted mean, recomputed from the live corpus of
-evaluations. As of this writing it is approximately $0.48$. Every model, new or old, is
-measured against the same anchor.
+We set the prior per channel. Each channel has its own base rate $p_s$ --- the
+corpus-wide worth-it rate of that channel. The base rates differ sharply: GitHub issues
+run 19\% positive, Hacker News runs 56\%, and Reddit runs 49\%. A single site-wide
+prior would make a model's score partly reflect where it gets discussed rather than
+whether it is worth it.
 
-We set $M = 15$ for the all-time score and $M = 10$ for a single week. The all-time
-score is more conservative; the weekly score is more responsive.
+We set $M = 15$ for the all-time score and $M = 10$ for a single week, applied per
+channel. The all-time score is more conservative; the weekly score is more responsive.
 
-Two consequences follow and are stated for completeness. First, $p_0$ is dynamic: when
-the site-wide average shifts, every score shifts slightly with it, even for a model with
-no new evaluations. Second, the published score is versioned (v3.1 as of this writing),
-and scores computed under earlier formulas are not retroactively recalculated.
+Two consequences follow and are stated for completeness. First, the base rates $p_s$ are
+dynamic: when a channel's rate shifts, every score that uses it shifts slightly. Second,
+the published score is versioned (v4 as of this writing), and scores computed under
+earlier formulas are not retroactively recalculated.
 
-\section{Evidence weighting}
+\section{Per-channel shrinkage}
 
-Not all evidence is of equal weight.
+Different channels have different base rates, so each channel is shrunk toward its own.
 
-GitHub issues are counted at half weight. A bug tracker does not sample users; it
+A bug tracker like GitHub issues runs 19\% positive --- it does not sample users; it
 samples the unhappy. The people who file issues are, by construction, the people for
-whom the model failed. Adding them one-for-one with Reddit would let the people filing
-bugs speak for every user.
-
-We state plainly that the factor $0.5$ is an engineering choice, not a fitted
-correction. It encodes a directional intuition --- issue trackers are negatively
-selected --- without claiming the exact value is optimal. A sensitivity analysis across
-other weights is open work.
-
-Every other channel --- Reddit, Hacker News, V2EX, Zhihu, YouTube, Bilibili, official
-forums, and independent blogs --- counts at weight $1.0$. The rule is uniform across the
-site.
+whom the model failed. So a model's GitHub sentiment is shrunk toward 19\%, not toward a
+site-wide 48\%. Hacker News runs 56\% positive, so a model's HN sentiment is shrunk
+toward 56\%. This keeps a model's score from depending on where it happens to be
+discussed. The rule is uniform across the site.
 
 \section{Uncertainty and ordering}
 
@@ -257,8 +252,8 @@ We do not verify that every reviewer actually paid. A public post expressing wil
 to pay again is a stated sentiment, not an observed purchase. The metric therefore
 reflects the vocal community, not a verified census of paying customers.
 
-The prior $p_0$ is itself estimated from the same biased sample, so shrinkage pulls
-every model toward a value that is itself biased. This does not remove the bias; it
+The base rates $p_s$ are themselves estimated from the same biased sample, so
+shrinkage pulls every model toward values that are themselves biased. This does not remove the bias; it
 spreads it uniformly.
 
 Versions are scored separately. A fresh version starts from the global prior, not from

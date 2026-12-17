@@ -22,7 +22,7 @@ Les benchmarks mesurent ce qu'un modèle peut faire ; ils ne mesurent pas ce qu'
 modèle vaut. Nous définissons une métrique, le \emph{score worth-it}, comme la part
 d'évaluations recueillies qui expriment une volonté positive de repayer pour un modèle,
 contractée par inférence bayésienne. Le score est la moyenne a posteriori d'un modèle
-Bêta-Binomial avec un a priori empirique égal à la moyenne du site. Les modèles sont
+Bêta-Binomial avec un a priori empiriques par canal. Les modèles sont
 classés par la borne inférieure conservatrice de la distribution a posteriori, non par
 l'estimation ponctuelle. Nous énonçons explicitement ce que la métrique est et n'est
 pas : elle reflète un sentiment exprimé publiquement par un échantillon de commodité
@@ -101,40 +101,37 @@ preuves qui permet à un score élevé de tenir.
 
 \section{L'a priori}
 
-L'a priori $p_0$ ancre toute l'échelle. Sans lui, le classement appartiendrait à des
+L'a priori ancre toute l'échelle. Sans lui, le classement appartiendrait à des
 modèles avec deux évaluations enthousiastes, et tout modèle avec mille évaluations
 serait enfoui sous eux.
 
-Nous fixons $p_0$ à la moyenne pondérée du site, recalculée à partir du corpus vivant
-d'évaluations. Au moment d'écrire ces lignes, elle vaut environ $0.48$. Tout modèle,
-ancien ou nouveau, est mesuré contre la même ancre.
+Nous fixons l'a priori par canal. Chaque canal a son propre taux de base $p_s$ --- le
+taux worth-it du canal dans tout le corpus. Les taux de base diffèrent fortement : les
+issues GitHub sont à 19\% positifs, Hacker News à 56\%, et Reddit à 49\%. Un seul a
+priori global ferait que le score d'un modèle reflète en partie où il est discuté plutôt
+que s'il en vaut la peine.
 
-Nous fixons $M = 15$ pour le score cumulé et $M = 10$ pour une seule semaine. Le score
-cumulé est plus conservateur ; le score hebdomadaire est plus réactif.
+Nous fixons $M = 15$ pour le score cumulé et $M = 10$ pour une seule semaine, appliqués
+par canal. Le score cumulé est plus conservateur ; le score hebdomadaire est plus
+réactif.
 
-Deux conséquences suivent, énoncées par souci de complétude. Premièrement, $p_0$ est
-dynamique : quand la moyenne du site bouge, chaque score bouge légèrement avec elle,
-même pour un modèle sans nouvelle évaluation. Deuxièmement, le score publié est versionné
-(v3.1 au moment d'écrire), et les scores calculés sous des formules antérieures ne sont
-pas recalculés rétroactivement.
+Deux conséquences suivent, énoncées par souci de complétude. Premièrement, les taux de
+base $p_s$ sont dynamiques : quand le taux d'un canal bouge, chaque score qui l'utilise
+bouge légèrement. Deuxièmement, le score publié est versionné (v4 au moment d'écrire), et
+les scores calculés sous des formules antérieures ne sont pas recalculés
+rétroactivement.
 
-\section{Pondération des preuves}
+\section{Rétrécissement par canal}
 
-Toute preuve n'a pas le même poids.
+Des canaux différents ont des taux de base différents, donc chaque canal est contracté
+vers le sien.
 
-Les issues GitHub comptent pour moitié. Un traqueur de bugs n'échantillonne pas les
-utilisateurs ; il échantillonne les mécontents. Les personnes qui ouvrent des issues
-sont, par construction, celles pour qui le modèle a échoué. Les additionner une à une
-avec Reddit laisserait les gens qui signalent des bugs parler pour tous les utilisateurs.
-
-Nous disons clairement que le facteur $0.5$ est un choix d'ingénierie, non une
-correction ajustée. Il encode une intuition directionnelle --- les traqueurs d'issues
-sont sélectionnés négativement --- sans affirmer que la valeur exacte est optimale. Une
-analyse de sensibilité sur d'autres poids est un travail à faire.
-
-Tout autre canal --- Reddit, Hacker News, V2EX, Zhihu, YouTube, Bilibili, forums
-officiels et blogs indépendants --- compte pour $1.0$. La règle est uniforme sur tout le
-site.
+Un traqueur de bugs comme les issues GitHub est à 19\% positif --- il n'échantillonne pas
+les utilisateurs ; il échantillonne les mécontents. Les personnes qui ouvrent des issues
+sont, par construction, celles pour qui le modèle a échoué. Donc le sentiment GitHub d'un
+modèle est contracté vers 19\%, pas vers un 48\% global. Hacker News est à 56\% positif,
+donc le sentiment HN d'un modèle est contracté vers 56\%. Cela évite que le score d'un
+modèle dépende de l'endroit où il est discuté. La règle est uniforme sur tout le site.
 
 \section{Incertitude et classement}
 

@@ -101,39 +101,37 @@ la cantidad de evidencia que permite que una puntuación alta se sostenga.
 
 \section{La distribución a priori}
 
-La priori $p_0$ ancla toda la escala. Sin ella, el ranking sería propiedad de modelos
+La priori ancla toda la escala. Sin ella, el ranking sería propiedad de modelos
 con dos evaluaciones entusiastas, y todo modelo con mil evaluaciones quedaría enterrado
 bajo ellos.
 
-Fijamos $p_0$ en la media ponderada del sitio, recalculada a partir del corpus vivo de
-evaluaciones. En el momento de escribir esto es aproximadamente $0.48$. Todo modelo,
-nuevo o viejo, se mide contra la misma ancla.
+Fijamos la priori por canal. Cada canal tiene su propia tasa base $p_s$ --- la tasa
+worth-it del canal en todo el corpus. Las tasas base difieren mucho: los issues de GitHub
+corren 19\% positivos, Hacker News corre 56\%, y Reddit corre 49\%. Una sola priori del
+sitio haría que la puntuación de un modelo reflejara en parte dónde se discute en lugar
+de si vale la pena.
 
-Fijamos $M = 15$ para la puntuación acumulada y $M = 10$ para una sola semana. La
-puntuación acumulada es más conservadora; la semanal es más reactiva.
+Fijamos $M = 15$ para la puntuación acumulada y $M = 10$ para una sola semana, aplicados
+por canal. La puntuación acumulada es más conservadora; la semanal es más reactiva.
 
-Dos consecuencias siguen y se enuncian por completitud. Primera, $p_0$ es dinámica:
-cuando la media del sitio cambia, toda puntuación cambia ligeramente con ella, incluso
-para un modelo sin evaluaciones nuevas. Segunda, la puntuación publicada está versionada
-(v3.1 en el momento de escribir esto), y las puntuaciones calculadas con fórmulas
-anteriores no se recalculan retroactivamente.
+Dos consecuencias siguen y se enuncian por completitud. Primera, las tasas base $p_s$ son
+dinámicas: cuando la tasa de un canal cambia, toda puntuación que la usa cambia
+ligeramente. Segunda, la puntuación publicada está versionada (v4 en el momento de
+escribir esto), y las puntuaciones calculadas con fórmulas anteriores no se recalculan
+retroactivamente.
 
-\section{Ponderación de la evidencia}
+\section{Contracción por canal}
 
-No toda evidencia tiene el mismo peso.
+Distintos canales tienen distintas tasas base, así que cada canal se contrae hacia la
+suya.
 
-Los issues de GitHub cuentan con la mitad de peso. Un rastreador de bugs no muestrea a
-los usuarios; muestrea a los descontentos. Las personas que abren issues son, por
-construcción, las personas para quienes el modelo falló. Sumarlos uno a uno con Reddit
-dejaría que quienes reportan bugs hablen por todos los usuarios.
-
-Declaramos con claridad que el factor $0.5$ es una elección de ingeniería, no una
-corrección ajustada. Codifica una intuición direccional --- los rastreadores de issues
-están seleccionados negativamente --- sin afirmar que el valor exacto sea óptimo. Un
-análisis de sensibilidad sobre otros pesos es trabajo pendiente.
-
-Todo otro canal --- Reddit, Hacker News, V2EX, Zhihu, YouTube, Bilibili, foros oficiales
-y blogs independientes --- cuenta con peso $1.0$. La regla es uniforme en todo el sitio.
+Un rastreador de bugs como los issues de GitHub corre 19\% positivo --- no muestrea a los
+usuarios; muestrea a los descontentos. Las personas que abren issues son, por
+construcción, las personas para quienes el modelo falló. Así que el sentimiento de GitHub
+de un modelo se contrae hacia 19\%, no hacia un 48\% del sitio. Hacker News corre 56\%
+positivo, así que el sentimiento de HN de un modelo se contrae hacia 56\%. Esto evita que
+la puntuación de un modelo dependa de dónde se discute. La regla es uniforme en todo el
+sitio.
 
 \section{Incertidumbre y ordenación}
 
@@ -261,7 +259,7 @@ El método tiene límites conocidos, y los declaramos en lugar de ocultarlos.
 La muestra es una muestra de conveniencia, no una muestra aleatoria. Buscamos palabras
 clave, abrimos los hilos que coinciden y los citamos textualmente. Esto introduce sesgo
 sistemático: \emph{sesgo de ira} (la gente publica cuando está descontenta),
-\emph{demografía de canales} (Hacker News es más escéptico, Bilibili más entusiasta) y
+\emph{demografía de canales} (Hacker News es más entusiasta, los issues de GitHub mucho más negativos) y
 \emph{sesgo de lanzamiento} (los modelos nuevos concentran quejas en sus dos primeras
 semanas). Usar múltiples canales reduce la dependencia de una sola fuente, pero no hace
 que los sesgos se cancelen --- y no afirmamos que lo hagan.
