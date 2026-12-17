@@ -37,4 +37,3 @@ A deeper technical write-up of the method, with empirical results on 6,950 evalu
 120 models: [Highworth-AI-Research-Paper.pdf](Highworth-AI-Research-Paper.pdf)
 ([source](research-paper.tex)).
 
-> Drafted with AI assistance · not peer-reviewed.
