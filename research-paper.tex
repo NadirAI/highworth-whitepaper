@@ -115,7 +115,7 @@ retroactively recalculated.
 
 Different channels have different base rates, so each channel is shrunk toward its own. A
 bug tracker like GitHub issues runs 19\% positive --- it collects the unhappy --- so a
-model's GitHub sentiment is shrunk toward 19\%, not toward a site-wide 48\%. Hacker News
+model's GitHub sentiment is shrunk toward 19\%, not toward a site-wide 48\%. GitHub issues also count at 0.3 weight, because a bug report is a different signal from willingness to pay again. Hacker News
 runs 56\% positive, so a model's HN sentiment is shrunk toward 56\%. This keeps a model's
 score from depending on where it happens to be discussed. Section~9.7 reports the
 sensitivity of the ranking to the prior strength.
