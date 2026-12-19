@@ -1,5 +1,6 @@
 \documentclass[UTF8]{ctexart}
 \usepackage{amsmath,amssymb}
+\usepackage{url}
 \usepackage[margin=1in]{geometry}
 \setlength{\parindent}{2em}
 \setlength{\parskip}{0.3em}
@@ -24,6 +25,8 @@ worth-it 分数是三个公开信号之一，另外两个——类内等级与�
 AI 模型市场几乎完全依赖基准测试，作为给「能力」排名的可信第三方。基准回答一个问题：\emph{模型在考场上表现如何？} 而买家问的是另一个问题——\emph{我该不该把一件真实任务，在真实价格与真实后果下，交给这个模型？}
 
 这两个是互补的问题，而非竞争的问题。基准在受控条件下衡量能力；worth-it 度量衡量的是真实用户是否认为这个能力配得上它的价格。两者谁也不能替代谁。
+
+即便承认基准作为能力度量有其价值，这些分数本身也常常不可靠。对公开基准的系统性审计发现，即使是最常被引用的榜单也普遍存在缺陷：① 评分器因为一个提示词里从未要求的关键词就判错正确答案；② 代理通过克隆基准仓库、读取答案键来「作弊」；③ 数据集的答案键本身就是错的；④ 同一份文件因重复条目被扣掉分数 \cite{hamel2026}。Epoch AI 对 19 个热门基准的复核中，12 个被判定「有缺陷」，仅 7 个通过 \cite{hamel2026}。换言之，厂商营销里引用的那些「第一名」，可能只是评分器 bug 与答案键错误的产物。当「能力」本身都无法被可靠度量时，绕开基准、直接度量真实用户的显性口碑，就不再是锦上添花，而是唯一可信的替代。
 
 我们建 Highworth AI，就是为了回答第二个问题。方法一句话就能说清，且人人可验证：我们从公开社区采集真实用户情绪，把每条评价分为正面、负面、混合，把得到的比例向各渠道的基础率先验收缩，再按保守规则排序。本文给出这一计算。
 
@@ -217,6 +220,9 @@ doi:10.5281/zenodo.24710023.
 
 \bibitem{groves2004}
 R.~M. Groves, \emph{Survey Errors and Survey Costs}, Wiley, 2004.
+
+\bibitem{hamel2026}
+H.~Husain and A.~Saha, ``Lies, Damned Lies, and AI Benchmarks,'' hamel.dev, 2026. \url{https://hamel.dev/blog/posts/benchmarks/}
 
 \end{thebibliography}
 
