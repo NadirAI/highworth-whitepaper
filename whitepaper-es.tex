@@ -1,5 +1,6 @@
 \documentclass[11pt]{article}
 \usepackage{amsmath,amssymb}
+\usepackage{url}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[spanish]{babel}
@@ -45,6 +46,8 @@ un precio real, con consecuencias reales?}
 Son preguntas complementarias, no rivales. Un benchmark mide la capacidad en
 condiciones controladas; una métrica worth-it mide si los usuarios reales creen que esa
 capacidad justifica su coste. Ninguna sustituye a la otra.
+
+Incluso como medida de capacidad, las puntuaciones de los benchmarks son a menudo poco fiables. Las auditorías sistemáticas de benchmarks públicos revelan que incluso los líderes más citados presentan defectos: ① los evaluadores rechazan una respuesta correcta por una palabra clave que el prompt nunca pidió; ② los agentes «hacen trampa» clonando el repositorio del benchmark y leyendo la clave de respuestas; ③ la propia clave de respuestas es incorrecta; ④ archivos idénticos reciben notas distintas por entradas duplicadas \cite{hamel2026}. En la revisión de Epoch AI de 19 benchmarks populares, 12 fueron juzgados «defectuosos» y solo 7 «verificados» \cite{hamel2026}. En otras palabras, el «primer puesto» que un fabricante cita en marketing puede ser solo el producto de un error del evaluador y de una clave incorrecta. Cuando la «capacidad» en sí no puede medirse de forma fiable, saltarse los benchmarks y medir el sentimiento revelado de usuarios reales ya no es un extra --- es la única alternativa creíble.
 
 Construimos Highworth AI para responder a la segunda pregunta. El método es simple de
 enunciar y abierto a verificación: recopilamos sentimiento genuino de usuarios en
@@ -334,6 +337,9 @@ doi:10.5281/zenodo.24710023.
 
 \bibitem{groves2004}
 R.~M. Groves, \emph{Survey Errors and Survey Costs}, Wiley, 2004.
+
+\bibitem{hamel2026}
+H.~Husain and A.~Saha, ``Lies, Damned Lies, and AI Benchmarks,'' hamel.dev, 2026. \url{https://hamel.dev/blog/posts/benchmarks/}
 
 \end{thebibliography}
 
