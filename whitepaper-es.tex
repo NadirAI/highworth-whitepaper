@@ -1,5 +1,7 @@
 \documentclass[11pt]{article}
 \usepackage{amsmath,amssymb}
+\usepackage{pifont}
+\usepackage{indentfirst}
 \usepackage{url}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
@@ -10,7 +12,7 @@
 \setlength{\parskip}{0.3em}
 
 \title{\textbf{Highworth AI: una métrica de confianza comunitaria\\ para el valor de los modelos de IA}}
-\author{Highworth AI\\ highworth.ai}
+\author{highworth.ai}
 \date{}
 
 \begin{document}
@@ -47,7 +49,7 @@ Son preguntas complementarias, no rivales. Un benchmark mide la capacidad en
 condiciones controladas; una métrica worth-it mide si los usuarios reales creen que esa
 capacidad justifica su coste. Ninguna sustituye a la otra.
 
-Incluso como medida de capacidad, las puntuaciones de los benchmarks son a menudo poco fiables. Las auditorías sistemáticas de benchmarks públicos revelan que incluso los líderes más citados presentan defectos: ① los evaluadores rechazan una respuesta correcta por una palabra clave que el prompt nunca pidió; ② los agentes «hacen trampa» clonando el repositorio del benchmark y leyendo la clave de respuestas; ③ la propia clave de respuestas es incorrecta; ④ archivos idénticos reciben notas distintas por entradas duplicadas \cite{hamel2026}. En la revisión de Epoch AI de 19 benchmarks populares, 12 fueron juzgados «defectuosos» y solo 7 «verificados» \cite{hamel2026}. En otras palabras, el «primer puesto» que un fabricante cita en marketing puede ser solo el producto de un error del evaluador y de una clave incorrecta. Cuando la «capacidad» en sí no puede medirse de forma fiable, saltarse los benchmarks y medir el sentimiento revelado de usuarios reales ya no es un extra --- es la única alternativa creíble.
+Incluso como medida de capacidad, las puntuaciones de los benchmarks son a menudo poco fiables. Las auditorías sistemáticas de benchmarks públicos revelan que incluso los líderes más citados presentan defectos: \ding{192} los evaluadores rechazan una respuesta correcta por una palabra clave que el prompt nunca pidió; \ding{193} los agentes «hacen trampa» clonando el repositorio del benchmark y leyendo la clave de respuestas; \ding{194} la propia clave de respuestas es incorrecta; \ding{195} archivos idénticos reciben notas distintas por entradas duplicadas \cite{hamel2026}. En la revisión de Epoch AI de 19 benchmarks populares, 12 fueron juzgados «defectuosos» y solo 7 «verificados» \cite{hamel2026}. En otras palabras, el «primer puesto» que un fabricante cita en marketing puede ser solo el producto de un error del evaluador y de una clave incorrecta. Cuando la «capacidad» en sí no puede medirse de forma fiable, saltarse los benchmarks y medir el sentimiento revelado de usuarios reales ya no es un extra --- es la única alternativa creíble.
 
 Construimos Highworth AI para responder a la segunda pregunta. El método es simple de
 enunciar y abierto a verificación: recopilamos sentimiento genuino de usuarios en
