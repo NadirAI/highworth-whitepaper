@@ -19,12 +19,12 @@
 \noindent
 Benchmarks measure what a model can do; they do not measure what a model is worth.
 We define a metric, the \emph{worth-it score}, as the Bayesian-shrunk share of
-collected evaluations that express a positive willingness to pay for a model again.
+collected evaluations that give a positive review (user word-of-mouth).
 The score is the posterior mean of a Beta-Binomial model with an empirical prior set
 to the site-wide mean. Models are ordered by a conservative lower bound of the
 posterior distribution, not by the point estimate. We state, explicitly, what the
 metric is and is not: it reflects publicly expressed sentiment from a convenience
-sample of vocal users, not a verified census of paying customers. We derive the
+sample of vocal users, not a verified census of all users. We derive the
 estimator, quantify its uncertainty, and list the method's known biases.
 
 The score is one of three public signals. The other two --- a within-category grade and
@@ -53,7 +53,7 @@ toward a prior before ordering models conservatively. This paper specifies the c
 
 We define an \emph{evaluation} as a single unit of evidence produced by one reviewer. Each
 evaluation is classified \emph{positive} (the reviewer gave a positive review), \emph{negative}
-(they would not), or \emph{mixed} (both, depending on the task). A mixed evaluation is not
+(the reviewer gave a negative review), or \emph{mixed} (both, depending on the task). A mixed evaluation is not
 discarded; it is counted as one half positive and one half negative.
 
 Let $pos$ be the count of positive evaluations, $mix$ the count of mixed evaluations, and
@@ -252,9 +252,9 @@ skeptical, Bilibili more enthusiastic), and \emph{launch bias} (new models conce
 complaints in their first two weeks). Using multiple channels reduces dependence on any
 one source, but it does not make the biases cancel --- and we do not claim that it does.
 
-We do not verify that every reviewer actually paid. A public post expressing willingness
+We do not verify that every reviewer actually used the model. A public post expressing
 a positive review is a stated opinion, not a verified fact. The metric therefore
-reflects the vocal community, not a verified census of paying customers.
+reflects the vocal community, not a verified census of all users.
 
 The base rates $p_s$ are themselves estimated from the same biased sample, so
 shrinkage pulls every model toward values that are themselves biased. This does not remove the bias; it
