@@ -20,7 +20,7 @@
 \noindent
 Los benchmarks miden lo que un modelo puede hacer; no miden lo que un modelo vale.
 Definimos una métrica, la \emph{puntuación worth-it}, como la proporción de
-evaluaciones recopiladas que expresan una disposición positiva a volver a pagar por un
+evaluaciones recopiladas que expresan una sentimiento positivo hacia un
 modelo, contraída mediante inferencia bayesiana. La puntuación es la media posterior de
 un modelo Beta-Binomial con una distribución a priori empírica igual a la media del
 sitio. Los modelos se ordenan por el límite inferior conservador de la distribución
@@ -128,7 +128,7 @@ suya.
 Un rastreador de bugs como los issues de GitHub corre 19\% positivo --- no muestrea a los
 usuarios; muestrea a los descontentos. Las personas que abren issues son, por
 construcción, las personas para quienes el modelo falló. Así que el sentimiento de GitHub
-de un modelo se contrae hacia 19\%, no hacia un 48\% del sitio. Los issues de GitHub también cuentan con 0.3 de peso --- un reporte de bug es una señal distinta a la disposición a volver a pagar. Hacker News corre 56\%
+de un modelo se contrae hacia 19\%, no hacia un 48\% del sitio. Los issues de GitHub también cuentan con 0.3 de peso --- un reporte de bug es una señal distinta a el sentimiento positivo de la comunidad. Hacker News corre 56\%
 positivo, así que el sentimiento de HN de un modelo se contrae hacia 56\%. Esto evita que
 la puntuación de un modelo dependa de dónde se discute. La regla es uniforme en todo el
 sitio.
@@ -265,7 +265,7 @@ semanas). Usar múltiples canales reduce la dependencia de una sola fuente, pero
 que los sesgos se cancelen --- y no afirmamos que lo hagan.
 
 No verificamos que todo revisor haya pagado realmente. Una publicación pública que
-expresa disposición a volver a pagar es un sentimiento declarado, no una compra
+expresa una opinión positiva es una opinión declarada, no un hecho verificado
 observada. La métrica refleja por tanto a la comunidad activa, no un censo verificado de
 clientes de pago.
 

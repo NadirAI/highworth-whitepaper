@@ -55,11 +55,11 @@ biases (Section~12).
 
 \section{Problem setting}
 
-Let a population of users be indexed by their willingness to pay again for a model. We
+Let a population of users be indexed by their positive community sentiment for a model. We
 seek a single scalar $p^\star \in [0,1]$: the probability that a randomly drawn user of
-the model would pay for it again. We do not observe $p^\star$ directly. We observe a
+the model gave it a positive review. We do not observe $p^\star$ directly. We observe a
 corpus of $n$ evaluations, each a unit of evidence produced by one reviewer, classified
-\emph{positive} (would pay again), \emph{negative} (would not), or \emph{mixed} (both,
+\emph{positive} (gave a positive review), \emph{negative} (would not), or \emph{mixed} (both,
 depending on the task).
 
 We adopt squared-error loss, so the Bayes estimator is the posterior mean. The estimator
@@ -115,7 +115,7 @@ retroactively recalculated.
 
 Different channels have different base rates, so each channel is shrunk toward its own. A
 bug tracker like GitHub issues runs 19\% positive --- it collects the unhappy --- so a
-model's GitHub sentiment is shrunk toward 19\%, not toward a site-wide 48\%. GitHub issues also count at 0.3 weight, because a bug report is a different signal from willingness to pay again. Hacker News
+model's GitHub sentiment is shrunk toward 19\%, not toward a site-wide 48\%. GitHub issues also count at 0.3 weight, because a bug report is a different signal from positive community sentiment. Hacker News
 runs 56\% positive, so a model's HN sentiment is shrunk toward 56\%. This keeps a model's
 score from depending on where it happens to be discussed. Section~9.7 reports the
 sensitivity of the ranking to the prior strength.
@@ -381,7 +381,7 @@ multiple channels reduces dependence on any one source but does not make the bia
 --- and we do not claim that it does.
 
 We do not verify that every reviewer actually paid. A public post expressing willingness
-to pay again is a stated sentiment, not an observed purchase.
+a positive review is a stated opinion, not a verified fact.
 
 The base rates $p_s$ are themselves estimated from the same biased sample, so shrinkage spreads the
 bias uniformly rather than removing it. Versions are scored separately, and a fresh

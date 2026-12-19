@@ -20,7 +20,7 @@
 \noindent
 Les benchmarks mesurent ce qu'un modèle peut faire ; ils ne mesurent pas ce qu'un
 modèle vaut. Nous définissons une métrique, le \emph{score worth-it}, comme la part
-d'évaluations recueillies qui expriment une volonté positive de repayer pour un modèle,
+d'évaluations recueillies qui expriment une sentiment positif envers un modèle,
 contractée par inférence bayésienne. Le score est la moyenne a posteriori d'un modèle
 Bêta-Binomial avec un a priori empiriques par canal. Les modèles sont
 classés par la borne inférieure conservatrice de la distribution a posteriori, non par
@@ -129,7 +129,7 @@ vers le sien.
 Un traqueur de bugs comme les issues GitHub est à 19\% positif --- il n'échantillonne pas
 les utilisateurs ; il échantillonne les mécontents. Les personnes qui ouvrent des issues
 sont, par construction, celles pour qui le modèle a échoué. Donc le sentiment GitHub d'un
-modèle est contracté vers 19\%, pas vers un 48\% global. Les issues GitHub comptent aussi à 0,3 de poids --- un rapport de bug est un signal différent de la volonté de repayer. Hacker News est à 56\% positif,
+modèle est contracté vers 19\%, pas vers un 48\% global. Les issues GitHub comptent aussi à 0,3 de poids --- un rapport de bug est un signal différent de le sentiment positif. Hacker News est à 56\% positif,
 donc le sentiment HN d'un modèle est contracté vers 56\%. Cela évite que le score d'un
 modèle dépende de l'endroit où il est discuté. La règle est uniforme sur tout le site.
 
@@ -266,7 +266,7 @@ dépendance à une seule source, mais ne fait pas s'annuler les biais --- et nou
 n'affirmons pas que cela les annule.
 
 Nous ne vérifions pas que chaque évaluateur a réellement payé. Un message public
-exprimant la volonté de repayer est un sentiment déclaré, non un achat observé. La
+exprimant le sentiment positif est un sentiment déclaré, non un achat observé. La
 métrique reflète donc la communauté active, non un recensement vérifié de clients
 payants.
 

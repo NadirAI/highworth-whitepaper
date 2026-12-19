@@ -49,7 +49,7 @@ toward a prior before ordering models conservatively. This paper specifies the c
 \section{The worth-it score}
 
 We define an \emph{evaluation} as a single unit of evidence produced by one reviewer. Each
-evaluation is classified \emph{positive} (the reviewer would pay again), \emph{negative}
+evaluation is classified \emph{positive} (the reviewer gave a positive review), \emph{negative}
 (they would not), or \emph{mixed} (both, depending on the task). A mixed evaluation is not
 discarded; it is counted as one half positive and one half negative.
 
@@ -120,7 +120,7 @@ A bug tracker like GitHub issues runs 19\% positive --- it does not sample users
 samples the unhappy. The people who file issues are, by construction, the people for
 whom the model failed. So a model's GitHub sentiment is shrunk toward 19\%, not toward a
 site-wide 48\%. GitHub issues also count at 0.3 weight --- a bug report is a different
-signal from willingness to pay again. Hacker News runs 56\% positive, so a model's HN sentiment is shrunk
+signal from positive community sentiment. Hacker News runs 56\% positive, so a model's HN sentiment is shrunk
 toward 56\%. This keeps a model's score from depending on where it happens to be
 discussed. The rule is uniform across the site.
 
@@ -250,7 +250,7 @@ complaints in their first two weeks). Using multiple channels reduces dependence
 one source, but it does not make the biases cancel --- and we do not claim that it does.
 
 We do not verify that every reviewer actually paid. A public post expressing willingness
-to pay again is a stated sentiment, not an observed purchase. The metric therefore
+a positive review is a stated opinion, not a verified fact. The metric therefore
 reflects the vocal community, not a verified census of paying customers.
 
 The base rates $p_s$ are themselves estimated from the same biased sample, so
