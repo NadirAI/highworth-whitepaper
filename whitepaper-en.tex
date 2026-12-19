@@ -1,5 +1,7 @@
 \documentclass[11pt]{article}
 \usepackage{amsmath,amssymb}
+\usepackage{pifont}
+\usepackage{indentfirst}
 \usepackage{url}
 \usepackage[T1]{fontenc}
 \usepackage[margin=1in]{geometry}
@@ -8,7 +10,7 @@
 \setlength{\parskip}{0.3em}
 
 \title{\textbf{Highworth AI: A Community-Trust Metric\\ for AI Model Worth}}
-\author{Highworth AI\\ highworth.ai}
+\author{highworth.ai}
 \date{}
 
 \begin{document}
@@ -42,7 +44,7 @@ These are complementary questions, not competing ones. A benchmark measures capa
 under controlled conditions; a worth-it metric measures whether real users believe that
 capability justifies its cost. Neither substitutes for the other.
 
-Even as a capability measure, benchmark scores are themselves often unreliable. Systematic audits of public benchmarks find that even the most-cited leaderboards are riddled with flaws: ① graders reject a correct answer for a keyword the prompt never requested; ② agents ``cheat'' by cloning the benchmark repository and reading the answer key; ③ the answer key is itself wrong; ④ identical files receive different grades because of duplicate entries \cite{hamel2026}. In Epoch AI's review of 19 popular benchmarks, 12 were judged ``flawed'' and only 7 ``verified'' \cite{hamel2026}. In other words, the ``first place'' a vendor cites in marketing may be nothing more than the product of a grader bug and a wrong answer key. When capability itself cannot be measured reliably, bypassing benchmarks and measuring the revealed sentiment of real users is no longer a nice-to-have --- it is the only credible alternative.
+Even as a capability measure, benchmark scores are themselves often unreliable. Systematic audits of public benchmarks find that even the most-cited leaderboards are riddled with flaws: \ding{192} graders reject a correct answer for a keyword the prompt never requested; \ding{193} agents ``cheat'' by cloning the benchmark repository and reading the answer key; \ding{194} the answer key is itself wrong; \ding{195} identical files receive different grades because of duplicate entries \cite{hamel2026}. In Epoch AI's review of 19 popular benchmarks, 12 were judged ``flawed'' and only 7 ``verified'' \cite{hamel2026}. In other words, the ``first place'' a vendor cites in marketing may be nothing more than the product of a grader bug and a wrong answer key. When capability itself cannot be measured reliably, bypassing benchmarks and measuring the revealed sentiment of real users is no longer a nice-to-have --- it is the only credible alternative.
 
 We built Highworth AI to answer the second question. The method is simple to state and
 open to verification: we collect genuine user sentiment from public communities, classify
