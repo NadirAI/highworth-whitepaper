@@ -1,0 +1,341 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage[margin=1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{1.5em}
+\setlength{\parskip}{0.3em}
+
+\title{\textbf{Highworth AI : une métrique de confiance communautaire\\ pour la valeur des modèles d'IA}}
+\author{Highworth AI\\ highworth.ai}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\noindent
+Les benchmarks mesurent ce qu'un modèle peut faire ; ils ne mesurent pas ce qu'un
+modèle vaut. Nous définissons une métrique, le \emph{score worth-it}, comme la part
+d'évaluations recueillies qui expriment une sentiment positif envers un modèle,
+contractée par inférence bayésienne. Le score est la moyenne a posteriori d'un modèle
+Bêta-Binomial avec un a priori empiriques par canal. Les modèles sont
+classés par la borne inférieure conservatrice de la distribution a posteriori, non par
+l'estimation ponctuelle. Nous énonçons explicitement ce que la métrique est et n'est
+pas : elle reflète un sentiment exprimé publiquement par un échantillon de commodité
+d'utilisateurs actifs, non un recensement vérifié de clients payants. Nous dérivons
+l'estimateur, quantifions son incertitude et listons les biais connus de la méthode.
+
+Le score est l'un de trois signaux publics. Les deux autres --- une note par catégorie
+et un indice de valeur ajusté au prix --- sont décrits à la Section~8.
+\end{abstract}
+
+\section{Introduction}
+
+Le commerce des modèles d'IA en est venu à dépendre presque exclusivement de benchmarks
+servant de tiers de confiance pour classer la capacité. Les benchmarks répondent à une
+question : \emph{comment ce modèle se comporte-t-il sur un test ?} Un acheteur pose une
+autre question --- \emph{devrais-je confier à ce modèle une tâche réelle, à un prix réel,
+avec des conséquences réelles ?}
+
+Ce sont des questions complémentaires, non rivales. Un benchmark mesure la capacité en
+conditions contrôlées ; une métrique worth-it mesure si les utilisateurs réels pensent
+que cette capacité justifie son coût. Ni l'une ni l'autre ne remplace l'autre.
+
+Nous avons construit Highworth AI pour répondre à la seconde question. La méthode est
+simple à énoncer et ouverte à vérification : nous recueillons un sentiment authentique
+d'utilisateurs dans des communautés publiques, classons chaque évaluation comme
+positive, négative ou mixte, et contractons la proportion obtenue vers un a priori avant
+de classer les modèles de façon conservatrice. Ce document précise le calcul.
+
+\section{Le score worth-it}
+
+Nous définissons une \emph{évaluation} comme une unité unique de preuve produite par un
+évaluateur. Chaque évaluation est classée \emph{positive} (l'évaluateur repaierait),
+\emph{négative} (il ne repaierait pas) ou \emph{mixte} (les deux, selon la tâche). Une
+évaluation mixte n'est pas écartée ; elle compte comme une demi-positive et une
+demi-négative.
+
+Soient $pos$ le nombre d'évaluations positives, $mix$ le nombre de mixtes et $n$ le
+total. Nous définissons le nombre effectif de succès
+\begin{equation}
+k = pos + 0.5 \cdot mix
+\end{equation}
+
+La proportion brute est $k/n$.
+
+La proportion brute n'est pas le score. Avec deux évaluations, toutes deux positives, la
+proportion brute est 100\% --- non parce que le modèle est parfait, mais parce que
+l'échantillon vaut deux. Une proportion calculée sur une poignée d'évaluations est du
+bruit déguisé en nombre. Nous contractons donc chaque estimation vers un a priori, comme
+décrit ci-après.
+
+\section{Rétrécissement bayésien}
+
+Nous modélisons la proportion réelle $p$ par un modèle Bêta-Binomial. Soit l'a priori
+$\mathrm{Beta}(\alpha, \beta)$, où
+\begin{equation}
+\alpha = M p_0, \qquad \beta = M (1 - p_0)
+\end{equation}
+Le paramètre $p_0$ est la moyenne a priori --- la proportion que nous attendons avant de
+voir des preuves. Le paramètre $M$ est la force de l'a priori --- le nombre effectif de
+pseudo-évaluations supposé exister avant les données.
+
+Étant donné $k$ succès effectifs sur $n$ évaluations, la postérieure est
+$\mathrm{Beta}(\alpha + k,\ \beta + n - k)$, et sa moyenne est
+\begin{equation}
+\mathrm{score}
+= \frac{\alpha + k}{\alpha + \beta + n}
+= \frac{M p_0 + pos + 0.5 \cdot mix}{M + n}
+\end{equation}
+C'est le score worth-it. C'est la moyenne a posteriori d'un modèle Bêta-Binomial sous
+une perte quadratique.
+
+L'effet est délibéré. Un modèle avec deux évaluations positives ne reçoit pas un score
+de 100\% ; il est tiré vers $p_0$, fortement quand $n$ est petit et à peine quand $n$
+est grand. Le volume n'est pas un bonus ajouté à la qualité ; c'est la quantité de
+preuves qui permet à un score élevé de tenir.
+
+\section{L'a priori}
+
+L'a priori ancre toute l'échelle. Sans lui, le classement appartiendrait à des
+modèles avec deux évaluations enthousiastes, et tout modèle avec mille évaluations
+serait enfoui sous eux.
+
+Nous fixons l'a priori par canal. Chaque canal a son propre taux de base $p_s$ --- le
+taux worth-it du canal dans tout le corpus. Les taux de base diffèrent fortement : les
+issues GitHub sont à 19\% positifs, Hacker News à 56\%, et Reddit à 49\%. Un seul a
+priori global ferait que le score d'un modèle reflète en partie où il est discuté plutôt
+que s'il en vaut la peine.
+
+Nous fixons $M = 15$ pour le score cumulé et $M = 10$ pour une seule semaine, appliqués
+par canal. Le score cumulé est plus conservateur ; le score hebdomadaire est plus
+réactif.
+
+Deux conséquences suivent, énoncées par souci de complétude. Premièrement, les taux de
+base $p_s$ sont dynamiques : quand le taux d'un canal bouge, chaque score qui l'utilise
+bouge légèrement. Deuxièmement, le score publié est versionné (v4 au moment d'écrire), et
+les scores calculés sous des formules antérieures ne sont pas recalculés
+rétroactivement.
+
+\section{Rétrécissement par canal}
+
+Des canaux différents ont des taux de base différents, donc chaque canal est contracté
+vers le sien.
+
+Un traqueur de bugs comme les issues GitHub est à 19\% positif --- il n'échantillonne pas
+les utilisateurs ; il échantillonne les mécontents. Les personnes qui ouvrent des issues
+sont, par construction, celles pour qui le modèle a échoué. Donc le sentiment GitHub d'un
+modèle est contracté vers 19\%, pas vers un 48\% global. Les issues GitHub comptent aussi à 0,3 de poids --- un rapport de bug est un signal différent de le sentiment positif. Hacker News est à 56\% positif,
+donc le sentiment HN d'un modèle est contracté vers 56\%. Cela évite que le score d'un
+modèle dépende de l'endroit où il est discuté. La règle est uniforme sur tout le site.
+
+\section{Incertitude et classement}
+
+Le pourcentage affiché est l'estimation ponctuelle. Le classement ne l'est pas.
+
+Un classement qui trie par estimation ponctuelle récompense le modèle à l'évidence la
+plus étroite et à la semaine la plus chanceuse. Nous classons plutôt par le score
+conservateur, le quantile 5\% de la distribution a posteriori :
+\begin{equation}
+\mathrm{conservative} = p - 1.645 \cdot SE,
+\qquad
+SE = \sqrt{\frac{p(1-p)}{n + M}}
+\end{equation}
+où $p$ est la proportion contractée et $SE$ son écart-type a posteriori. L'approximation
+normale ci-dessus est une commodité ; le quantile de classement peut être calculé
+exactement à partir de la postérieure Bêta.
+
+Deux intervalles sont rapportés, distincts, et nous les nommons séparément pour éviter
+toute confusion. Pour dix évaluations avec sept positives ($\hat p = 0.7$) :
+
+\begin{itemize}
+\item l'\emph{intervalle de confiance fréquentiste de Wilson} sur la proportion brute
+est d'environ 40\%--89\% \cite{wilson1927} ;
+\item l'\emph{intervalle de crédibilité bayésien} de la postérieure
+$\mathrm{Beta}(14.2, 10.8)$ est d'environ 37\%--76\%.
+\end{itemize}
+
+La moyenne a posteriori est 56.8\%. Des rangs adjacents séparés de cinq ou dix points
+peuvent être du bruit, et ne doivent pas être lus comme un ordre réel.
+
+\section{Consensus}
+
+Un score worth-it proche de 50\% signifie que la communauté est partagée. Un score
+proche de 50\% avec un grand échantillon signifie que le partage est réel, non un
+artefact de petits nombres.
+
+Nous mesurons cela par le consensus
+\begin{equation}
+\mathrm{consensus} = \frac{|worth - not\text{-}worth|}{worth + not\text{-}worth}
+\end{equation}
+Le consensus est dans $[0, 1]$. Une valeur de 1 signifie que la communauté est d'accord,
+pour ou contre ; une valeur de 0 signifie qu'elle est également divisée. Nous soulignons :
+un consensus élevé signifie \emph{accord}, non \emph{approbation}. Un modèle jugé
+unanimement \emph{non} méritant a un consensus de 1. La métrique mesure la polarisation,
+non la qualité.
+
+\section{Notes et indice de valeur}
+
+Le score worth-it est un signal. Le site en publie deux autres, et les trois sont
+délibérément non interchangeables.
+
+Une \emph{note} (A+, A, B+, B, C+, C, D) est calculée dans une catégorie, jamais sur
+tout le site : un modèle vidéo et un modèle de chat ne sont pas jugés à la même aune. La
+note est un percentile dans la catégorie --- A+ est le 5\% supérieur, A le 10\%
+supérieur, et ainsi de suite --- si bien que deux modèles avec le même score worth-it
+peuvent porter des notes différentes dans des catégories différentes. Une catégorie avec
+moins de dix modèles notés n'est pas notée du tout.
+
+Un \emph{indice de valeur} combine le score worth-it avec un bonus de prix, si bien que
+les modèles gratuits et très bon marché reçoivent un petit coup de pouce. Il répond à une
+autre question --- \emph{ce modèle vaut-il son argent ?} --- et ne doit pas être lu comme
+le score worth-it lui-même.
+
+\section{Calculs}
+
+Considérons le rétrécissement à proportion brute fixe. Soient $p_0 = 0.48$ et $M = 15$.
+Pour un modèle avec 70\% de positives en brut, le score worth-it en fonction de la taille
+d'échantillon est
+
+\begin{center}
+\begin{tabular}{r r r r}
+\hline
+évaluations $n$ & succès $k$ & brut & score worth-it \\
+\hline
+10   & 7    & 70\% & $(7 + 7.2)/25 = 56.8\%$ \\
+30   & 21   & 70\% & $(21 + 7.2)/45 = 62.7\%$ \\
+100  & 70   & 70\% & $(70 + 7.2)/115 = 67.1\%$ \\
+500  & 350  & 70\% & $(350 + 7.2)/515 = 69.4\%$ \\
+2000 & 1400 & 70\% & $(1400 + 7.2)/2015 = 69.8\%$ \\
+\hline
+\end{tabular}
+\end{center}
+
+La même proportion brute de 70\% vaut 56.8\% à dix évaluations et 69.8\% à deux mille.
+L'a priori domine le petit échantillon et recule à mesure que la preuve s'accumule.
+
+Un modèle avec deux évaluations, toutes deux positives, reçoit
+\begin{equation}
+\frac{2 + 7.2}{2 + 15} = 54.1\%
+\end{equation}
+Un modèle avec cent évaluations, toutes positives, reçoit
+\begin{equation}
+\frac{100 + 7.2}{100 + 15} = 93.2\%
+\end{equation}
+Un 100\% sur deux évaluations n'équivaut pas à un 100\% sur cent.
+
+Une conséquence mérite d'être nommée : le rétrécissement comprime les scores vers 48\%.
+La plupart des modèles se regroupent près de l'a priori, et un écart de cinq points n'est
+généralement pas statistiquement significatif. Nous préférons dire « non distinguable »
+plutôt que de fabriquer un faux ordre.
+
+\section{Intégrité des données}
+
+Toute la méthode repose sur une supposition : que les évaluations sont réelles.
+
+Toute évaluation stockée est une citation verbatim d'une source publique, attribuée à
+son origine, avec un lien quand il existe. Les évaluations dans d'autres langues sont
+traduites fidèlement avant stockage. S'il n'existe aucun retour authentique pour un
+modèle, le modèle montre moins d'évaluations --- non des évaluations fabriquées.
+
+L'étiquette positive/négative/mixte est attribuée pendant la collecte en jugeant le ton
+de la citation verbatim, et un échantillon d'étiquettes est revérifié à la main. Nous ne
+publions pas encore de taux d'accord entre annotateurs ; nous le disons plutôt que de le
+cacher. Les règles d'inclusion et d'exclusion --- publicité, autopromotion et contenu de
+seconde main reformulé sont exclus --- et la déduplication inter-plateformes sont
+appliquées uniformément.
+
+Le jeu de données est publié sous CC BY 4.0, archivé sur Zenodo avec un DOI conceptuel
+qui résout toujours vers le dernier instantané hebdomadaire \cite{zenodo}.
+
+\section{Limites}
+
+La méthode a des limites connues, et nous les disons plutôt que de les cacher.
+
+L'échantillon est un échantillon de commodité, non un échantillon aléatoire. Nous
+cherchons des mots-clés, ouvrons les fils correspondants et les citons verbatim. Cela
+introduit un biais systématique : \emph{biais de colère} (les gens publient quand ils
+sont mécontents), \emph{démographie des canaux} (Hacker News est plus sceptique, Bilibili
+plus enthousiaste) et \emph{biais de lancement} (les nouveaux modèles concentrent les
+plaintes dans leurs deux premières semaines). Utiliser plusieurs canaux réduit la
+dépendance à une seule source, mais ne fait pas s'annuler les biais --- et nous
+n'affirmons pas que cela les annule.
+
+Nous ne vérifions pas que chaque évaluateur a réellement payé. Un message public
+exprimant le sentiment positif est un sentiment déclaré, non un achat observé. La
+métrique reflète donc la communauté active, non un recensement vérifié de clients
+payants.
+
+L'a priori $p_0$ est lui-même estimé à partir du même échantillon biaisé, si bien que le
+rétrécissement tire tout modèle vers une valeur elle-même biaisée. Cela n'élimine pas le
+biais ; cela le répartit uniformément.
+
+Les versions sont notées séparément. Une version nouvelle part de l'a priori global, non
+du score de sa prédécesseure ; c'est conservateur, mais cela sous-estime un successeur
+qui hérite de la qualité d'un prédécesseur bien noté.
+
+\section{Conclusion}
+
+Nous avons proposé une métrique de la valeur des modèles d'IA bâtie sur un substrat
+différent de celui du benchmark --- complémentaire de lui, non un remplacement.
+
+Le score worth-it est la moyenne a posteriori d'un modèle Bêta-Binomial, classée par une
+borne inférieure conservatrice et tirée d'évaluations verbatim et attribuables. C'est une
+mesure transparente d'un sentiment exprimé publiquement, non une prétention à la vérité
+objective.
+
+Nous l'avons construite parce que le pouvoir de juger un modèle d'IA ne devrait pas
+reposer seulement sur qui contrôle le benchmark, ni sur qui écrit le marketing le plus
+bruyant. La méthode est ouverte, les échantillons sont ouverts, les désaccords sont
+ouverts --- et tout score peut être recalculé à partir des données publiées.
+
+\begin{thebibliography}{10}
+
+\bibitem{wilson1927}
+E.~B. Wilson, ``Probable inference, the law of succession, and statistical
+inference,'' \emph{Journal of the American Statistical Association}, vol.~22, no.~158,
+pp.~209--212, 1927.
+
+\bibitem{laplace1814}
+P.~S. Laplace, \emph{Essai philosophique sur les probabilit\'es}, 1814.
+
+\bibitem{carlin2000}
+B.~P. Carlin and T.~A. Louis, \emph{Bayes and Empirical Bayes Methods for Data
+Analysis}, Chapman \& Hall/CRC, 2000.
+
+\bibitem{efron1975}
+B.~Efron and C.~Morris, ``Data analysis using Stein's estimator and its
+generalizations,'' \emph{Journal of the American Statistical Association}, vol.~70,
+no.~350, pp.~311--319, 1975.
+
+\bibitem{efron2010}
+B.~Efron, \emph{Large-Scale Inference: Empirical Bayes Methods for Estimation, Testing,
+and Prediction}, Cambridge University Press, 2010.
+
+\bibitem{agresti1998}
+A.~Agresti and B.~A. Coull, ``Approximate is better than `exact' for interval
+estimation of binomial proportions,'' \emph{The American Statistician}, vol.~52, no.~2,
+pp.~119--126, 1998.
+
+\bibitem{feller1968}
+W.~Feller, \emph{An Introduction to Probability Theory and Its Applications}, Wiley,
+1968.
+
+\bibitem{baumeister2001}
+R.~F. Baumeister, E.~Bratslavsky, C.~Finkenauer, and K.~D. Vohs, ``Bad is stronger
+than good,'' \emph{Review of General Psychology}, vol.~5, no.~4, pp.~323--370, 2001.
+
+\bibitem{zenodo}
+Highworth AI, ``Highworth model scores dataset,'' Zenodo,
+doi:10.5281/zenodo.24710023.
+
+\bibitem{groves2004}
+R.~M. Groves, \emph{Survey Errors and Survey Costs}, Wiley, 2004.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,483 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{1.5em}
+\setlength{\parskip}{0.3em}
+
+\title{\textbf{Measuring AI Model Worth with a Bayesian Consensus Metric}}
+\author{Highworth AI}
+\date{December 2026 \\ Technical Report HW-TR-2026-001}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\noindent
+Benchmarks measure what a model can do; they do not measure what a model is worth. We
+propose a metric, the \emph{worth-it score}, defined as the Bayesian-shrunk share of
+evaluations that express a positive willingness to pay for a model again. The score is
+the posterior mean of a Beta-Binomial model under quadratic loss, with empirical \emph{per-channel} priors: each channel is shrunk toward its own base rate
+rather than a single site-wide mean, and models are ranked by a conservative lower bound
+of the posterior rather than by the point estimate. We evaluate the metric on a corpus
+of 6{,}950 verbatim evaluations of 120 models across twenty public channels. The
+shrinkage reorders the ranking (Kendall's $\tau = 0.67$ against the raw proportion); the
+metric is insensitive to its prior strength;
+and a leave-one-channel-out analysis shows no single channel moves a score by more than
+3.0 percentage points on average. We find no positive relationship between worth and
+price (Spearman $\rho = -0.12$), suggesting that higher price does not buy higher worth.
+We state explicitly what the metric is and is not: it reflects publicly expressed
+sentiment from a convenience sample of vocal users, not a verified census of paying
+customers.
+\end{abstract}
+
+\section{Introduction}
+
+Commerce in AI models has come to rely almost exclusively on benchmarks serving as
+trusted third parties to rank capability. A benchmark answers one question: \emph{how does
+this model perform on a test?} A buyer asks a different question --- \emph{should I hand
+this model a real task, at a real price, with real consequences?}
+
+These are complementary questions. A benchmark measures capability under controlled
+conditions; a worth-it metric measures whether real users believe that capability
+justifies its cost. Neither substitutes for the other.
+
+We propose such a metric. The worth-it score is computed from the revealed preferences of
+people who report having used and paid for a model, disciplined by Bayesian shrinkage and
+ordered conservatively. This paper specifies the estimation problem and the estimator
+(Sections~2--8), evaluates the metric on a real corpus (Section~9), situates it in prior
+work (Section~10), discusses the main empirical finding (Section~11), and states its known
+biases (Section~12).
+
+\section{Problem setting}
+
+Let a population of users be indexed by their positive community sentiment for a model. We
+seek a single scalar $p^\star \in [0,1]$: the probability that a randomly drawn user of
+the model gave it a positive review. We do not observe $p^\star$ directly. We observe a
+corpus of $n$ evaluations, each a unit of evidence produced by one reviewer, classified
+\emph{positive} (gave a positive review), \emph{negative} (would not), or \emph{mixed} (both,
+depending on the task).
+
+We adopt squared-error loss, so the Bayes estimator is the posterior mean. The estimator
+is defined in the next two sections; the point of the shrinkage is to keep the estimate
+honest when $n$ is small.
+
+\section{The worth-it score}
+
+Let $pos$ be the count of positive evaluations, $mix$ the count of mixed evaluations, and
+$n$ the total. A mixed evaluation counts as one half positive and one half negative.
+Define the effective success count
+\begin{equation}
+k = pos + 0.5 \cdot mix
+\end{equation}
+The raw proportion is $k/n$. It is not the score: with two evaluations, both positive,
+the raw proportion is 100\% --- not because the model is perfect, but because the sample
+is two.
+
+\section{Bayesian shrinkage}
+
+We model the true proportion $p$ with a Beta-Binomial model. Let the prior be
+$\mathrm{Beta}(\alpha, \beta)$, where
+\begin{equation}
+\alpha = M p_0, \qquad \beta = M (1 - p_0)
+\end{equation}
+$p_0$ is the prior mean and $M$ the prior strength --- the effective number of
+pseudo-evaluations assumed to exist before the data.
+
+Given $k$ effective successes out of $n$ evaluations, the posterior is
+$\mathrm{Beta}(\alpha + k,\ \beta + n - k)$, and its mean is
+\begin{equation}
+\mathrm{score}
+= \frac{\alpha + k}{\alpha + \beta + n}
+= \frac{M p_0 + pos + 0.5 \cdot mix}{M + n}
+\label{eq:score}
+\end{equation}
+This is the worth-it score. It is the posterior mean of a Beta-Binomial model under
+quadratic loss, and is the Bayes estimator for the problem of Section~2. Volume is not a
+bonus added to quality; it is the amount of evidence that lets a high score stand.
+
+\section{The prior}
+
+We set the prior per channel. Each channel $s$ has its own base rate $p_s$, the
+corpus-wide worth-it rate of that channel. The base rates differ sharply: GitHub issues
+run 19\% positive, Hacker News runs 56\%, and Reddit runs 49\%. We set $M = 15$ for the
+all-time score and $M = 10$ for a single week, applied per channel.
+
+The base rates $p_s$ are empirical, recomputed from the live corpus, so they drift as the
+corpus grows. The score is versioned, and scores computed under earlier formulas are not
+retroactively recalculated.
+
+\section{Per-channel shrinkage}
+
+Different channels have different base rates, so each channel is shrunk toward its own. A
+bug tracker like GitHub issues runs 19\% positive --- it collects the unhappy --- so a
+model's GitHub sentiment is shrunk toward 19\%, not toward a site-wide 48\%. GitHub issues also count at 0.3 weight, because a bug report is a different signal from positive community sentiment. Hacker News
+runs 56\% positive, so a model's HN sentiment is shrunk toward 56\%. This keeps a model's
+score from depending on where it happens to be discussed. Section~9.7 reports the
+sensitivity of the ranking to the prior strength.
+
+\section{Uncertainty and ordering}
+
+The displayed percentage is the point estimate; the ranking is not. We order by the
+conservative score, the 5\% quantile of the posterior:
+\begin{equation}
+\mathrm{conservative} = p - 1.645 \cdot SE,
+\qquad
+SE = \sqrt{\frac{p(1-p)}{n + M}}
+\end{equation}
+Uncertainty is priced into the ordering: a model with many evaluations and a tight
+interval ranks above a model with the same point estimate and a wide interval.
+
+Two intervals are reported and named separately: the \emph{frequentist Wilson confidence
+interval} on the raw proportion \cite{wilson1927}, and the \emph{Bayesian credible
+interval} of the posterior.
+
+\section{Consensus}
+
+We measure polarization with the consensus
+\begin{equation}
+\mathrm{consensus} = \frac{|worth - not\text{-}worth|}{worth + not\text{-}worth}
+\end{equation}
+High consensus means agreement, not approval: a model unanimously judged \emph{not} worth
+it has consensus 1.
+
+\section{Results}
+
+We evaluate the metric on a corpus collected between November and December 2026: 6{,}950
+verbatim evaluations of 120 models across twenty public channels.
+
+\subsection{Corpus construction}
+
+The corpus is assembled weekly. For each model we search public communities by keyword,
+open the threads that match, and store the resulting posts \emph{verbatim}. Every stored
+evaluation is attributed to its source, with a link where one exists; non-English
+evaluations are translated faithfully before storage; and evaluations are deduplicated
+across platforms. The positive/negative/mixed label is assigned during collection by
+judging the tone of the verbatim quotation, and a sample of labels is spot-checked by
+hand; we do not yet publish an inter-annotator agreement rate. Advertising,
+self-promotion, and rephrased second-hand content are excluded. The full corpus is
+published under CC BY 4.0 and archived on Zenodo \cite{zenodo} with a concept DOI that
+resolves to the latest weekly snapshot.
+
+\subsection{Data overview}
+
+The four largest channels account for 71\% of the corpus: Hacker News (25\%), Bilibili
+(20\%), V2EX (13\%), and Reddit (12\%), with YouTube (12\%), GitHub (3.5\%), independent
+blogs (3\%), and Hugging Face (2.5\%) making up most of the rest. The sentiment
+distribution is 35\% positive, 26\% mixed, and 39\% negative. The negative skew is
+consistent with the anger bias discussed in Section~12.
+
+\subsection{Per-channel base rates}
+
+The channels are not interchangeable evidence. Their worth-it base rates differ sharply:
+
+\begin{center}
+\begin{tabular}{l r r}
+\toprule
+channel & evaluations & base rate \\
+\midrule
+GitHub issues     & 242  & 19\% \\
+Google AI forum   & 116  & 19\% \\
+V2EX              & 879  & 45\% \\
+Bilibili          & 1368 & 47\% \\
+Reddit            & 850  & 49\% \\
+YouTube           & 805  & 50\% \\
+Hacker News       & 1752 & 56\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A bug tracker samples the unhappy (19\%); an enthusiast community runs warm (56\%). A
+single global prior would therefore make a model's score partly reflect \emph{where} it
+gets discussed --- open-weight models collect GitHub issues, closed API models collect
+community posts --- rather than whether it is worth it. We shrink each channel toward its
+own base rate instead.
+
+\subsection{Sample sizes}
+
+\begin{center}
+\begin{tabular}{l r r}
+\toprule
+evaluations per model & models & share \\
+\midrule
+1--9   & 2   & 1.7\% \\
+10--49 & 39  & 32.5\% \\
+50--99 & 74  & 61.7\% \\
+100+   & 5   & 4.2\% \\
+\midrule
+total  & 120 & 100\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Most models (62\%) carry 50--99 evaluations. The shrinkage is therefore small on average:
+the mean shift from raw to shrunk proportion is $-0.5$ percentage points. It is large
+only for the two models with fewer than ten evaluations.
+
+\subsection{Shrinkage on high-volume models}
+
+\begin{center}
+\begin{tabular}{l r r r}
+\toprule
+model & evaluations & raw & worth-it \\
+\midrule
+DeepSeek V4.1 Flash & 100 & 64.0\% & 55.2\% \\
+Claude Opus 5.5     & 100 & 63.0\% & 57.1\% \\
+Gemini 4 Neon       & 100 & 63.0\% & 52.3\% \\
+OpenAI dots         & 100 & 50.5\% & 48.9\% \\
+Perplexity          & 100 & 40.0\% & 45.0\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+At $n=100$ the prior contributes little; the score is close to the raw proportion, and a
+negatively reviewed model (Perplexity) is pulled slightly \emph{up} toward the prior.
+
+\subsection{Case study}
+
+Two high-volume models illustrate the metric in practice. Claude Opus 5.5 carries 100
+evaluations at a raw 63.0\% positive share, shrunk to 57.1\%; a representative verbatim
+evaluation reads: \emph{``Phenomenal model, not sure what they did, but I have been able
+to do so much with my \$20 plan!''} Perplexity carries 100 evaluations at a raw 40.0\%
+share, shrunk to 45.0\%; a representative negative evaluation reads: \emph{``The problem
+is: Perplexity is a feature, not a product.''} The two sit on opposite sides of the prior,
+and the shrinkage moves each toward 48\% --- upward for the negative model, downward for
+the positive one --- by a margin governed by $n$ and $M$.
+
+\subsection{Score distribution}
+
+\begin{center}
+\begin{tabular}{l r}
+\toprule
+worth-it score & models \\
+\midrule
+30--34\% & 1  \\
+35--39\% & 6  \\
+40--44\% & 21 \\
+45--49\% & 59 \\
+50--54\% & 28 \\
+55--59\% & 5  \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The scores cluster around the prior (mean 47.5\%); 87 of 120 models fall between 45\% and
+54\%. This is the consequence of shrinkage toward the prior, and we regard it as honest
+rather than a defect: a five-point gap between adjacent models is rarely statistically
+meaningful.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[scale=0.72]
+\foreach \x/\y/\l in {0/1/30--34,1/6/35--39,2/21/40--44,3/59/45--49,4/28/50--54,5/5/55--59}
+{
+  \fill[blue!45] (\x*1.25,0) rectangle (\x*1.25+0.85,\y/4.6);
+  \node[anchor=north,font=\scriptsize] at (\x*1.25+0.42,-0.25) {\l};
+}
+\draw[->] (-0.3,0) -- (9.3,0);
+\draw[->] (-0.3,0) -- (-0.3,8.3);
+\node[anchor=east,font=\scriptsize] at (-0.35,8.1) {36};
+\node[anchor=east,font=\scriptsize] at (-0.35,0) {0};
+\node[anchor=south,font=\scriptsize] at (4.5,8.5) {models};
+\end{tikzpicture}
+\caption{Distribution of the worth-it score across 120 models. The scores cluster around
+the prior mean of 48\%.}
+\end{figure}
+
+\subsection{Ranking stability}
+
+The shrinkage is not cosmetic. Ranking by the raw proportion and ranking by the shrunk
+score differ: Kendall's $\tau = 0.67$ between the two orderings. The disagreement is
+concentrated among small-sample models, which is exactly where the raw proportion is
+least trustworthy. The shrinkage reorders precisely the models whose ranking should
+change.
+
+\subsection{Sensitivity}
+
+\emph{Prior strength.} Recomputing the score with $M \in \{5, 10, 15, 20, 30\}$ leaves the
+ranking nearly unchanged, and at the observed sample sizes the metric is insensitive to
+its single free parameter.
+
+\subsection{Leave-one-channel-out}
+
+\begin{center}
+\begin{tabular}{l r}
+\toprule
+channel removed & mean $|\Delta$ score$|$ (pp) \\
+\midrule
+Hacker News & 3.01 \\
+Bilibili    & 2.08 \\
+YouTube     & 1.26 \\
+V2EX        & 1.25 \\
+Reddit      & 1.24 \\
+GitHub      & 0.52 \\
+Hugging Face & 0.33 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Removing the single largest channel moves a score by 3.0 percentage points on average;
+every other channel moves it by less. No single channel drives the metric.
+
+\subsection{Worth, price, and context}
+
+We find no positive relationship between worth and price. Across the 54 models with a
+numeric input price, the Spearman correlation between the worth-it score and price is
+$-0.12$: if anything, more expensive models score slightly \emph{lower}. Across the 20
+models with a documented context window, the correlation with worth is $+0.34$, a weak
+positive association we do not over-interpret.
+
+\section{Related work}
+
+Our method draws on three established lines of work.
+
+\emph{Shrinkage estimation.} Efron and Morris \cite{efron1975} showed that shrinking
+individual estimates toward a group mean reduces total error; Carlin and Louis
+\cite{carlin2000} formalize the empirical-Bayes version. The worth-it score is a direct
+application of the Beta-Binomial posterior mean with per-channel base rates as the priors.
+
+\emph{Interval estimation for binomial proportions.} Wilson \cite{wilson1927} provides the
+standard confidence interval used throughout; Agresti and Coull \cite{agresti1998} show
+that approximate intervals outperform the ``exact'' ones for small samples.
+
+\emph{Sentiment and survey bias.} Baumeister et al.\ \cite{baumeister2001} document the
+negativity bias --- ``bad is stronger than good'' --- the dominant source of bias in
+convenience samples of online sentiment. Groves \cite{groves2004} summarizes the errors
+that arise when a sample is not a probability sample.
+
+Our contribution is not a new estimator; it is the careful application of these standard
+tools to the problem of ranking AI models by worth, with the biases stated rather than
+hidden, and an empirical validation of the resulting metric on real data. The problem is
+adjacent to, but distinct from, the Elo-style systems used by benchmark leaderboards,
+which rank capability under controlled conditions rather than revealed user sentiment.
+
+\section{Discussion}
+
+The headline finding is the negative price--worth association. If the worth-it score
+measured what it claims --- whether a model is worth its money --- one would expect a
+substantial price effect; the data show none, and a weakly negative one. We read this
+cautiously. It is consistent with two interpretations: either users judge worth primarily
+by capability and reliability, and price is a second-order concern; or the convenience
+sample over-represents users who are insensitive to price. We do not resolve this here,
+but it is the most important open question the metric raises.
+
+\section{Reproducibility}
+
+The score of any model can be recomputed from published data: the evaluation count and
+the positive / mixed / negative split are shown on the model page, $p_0$ and $M$ are
+stated above, and the full corpus is available under CC BY 4.0 at the Zenodo concept DOI
+\cite{zenodo}. The score is versioned, and scores computed under earlier formulas are not
+retroactively recalculated. A reference implementation accompanies the dataset.
+
+\section{Limitations}
+
+The sample is a convenience sample, not a random sample, and carries \emph{anger bias}
+(people post when unhappy), \emph{channel demographics}, and \emph{launch bias}. Using
+multiple channels reduces dependence on any one source but does not make the biases cancel
+--- and we do not claim that it does.
+
+We do not verify that every reviewer actually paid. A public post expressing willingness
+a positive review is a stated opinion, not a verified fact.
+
+The base rates $p_s$ are themselves estimated from the same biased sample, so shrinkage spreads the
+bias uniformly rather than removing it. Versions are scored separately, and a fresh
+version starts from the global prior rather than from its predecessor's score.
+
+\section{Conclusion}
+
+We have proposed and evaluated a metric for AI model worth built on a different substrate
+than the benchmark --- complementary to it, not a replacement. The worth-it score is the
+posterior mean of a Beta-Binomial model under quadratic loss, ordered conservatively, and
+sourced from verbatim, attributable evaluations. On a corpus of 6{,}950 evaluations of 120
+models, the metric is well-behaved, insensitive to its free parameters, robust to the
+removal of any single channel, and it reveals that worth and price are not positively
+associated. It is a transparent measure of publicly expressed sentiment, not a claim to
+objective truth.
+
+\appendix
+
+\section{Derivation of the posterior}
+
+The Beta-Binomial model is conjugate. With prior density
+\begin{equation}
+f(p) = \frac{p^{\alpha-1}(1-p)^{\beta-1}}{B(\alpha,\beta)},
+\qquad
+B(\alpha,\beta) = \frac{\Gamma(\alpha)\Gamma(\beta)}{\Gamma(\alpha+\beta)},
+\end{equation}
+and likelihood $\binom{n}{k} p^k (1-p)^{n-k}$, Bayes' rule gives the posterior
+\begin{equation}
+f(p \mid k) \propto p^{\alpha + k - 1}(1-p)^{\beta + n - k - 1},
+\end{equation}
+which is $\mathrm{Beta}(\alpha + k,\ \beta + n - k)$. The posterior mean is
+\begin{equation}
+\mathrm{E}[p \mid k] = \frac{\alpha + k}{\alpha + \beta + n}
+= \frac{M p_0 + k}{M + n},
+\end{equation}
+and the posterior variance is
+\begin{equation}
+\mathrm{Var}[p \mid k] = \frac{(\alpha + k)(\beta + n - k)}{(\alpha + \beta + n)^2(\alpha + \beta + n + 1)}.
+\end{equation}
+The normal approximation to the posterior used for the conservative score replaces the
+posterior standard deviation $\sqrt{\mathrm{Var}[p \mid k]}$ with the plug-in
+$SE = \sqrt{p(1-p)/(n+M)}$, which agrees to first order for $n$ large relative to $M$.
+
+\section{The Wilson score interval}
+
+For a raw proportion $\hat p = k/n$, the $100(1-\alpha)\%$ Wilson score interval is
+\begin{equation}
+\frac{\hat p + \frac{z^2}{2n} \pm z\sqrt{\frac{\hat p(1-\hat p)}{n} + \frac{z^2}{4n^2}}}{1 + \frac{z^2}{n}},
+\end{equation}
+where $z$ is the $1-\alpha/2$ standard normal quantile. It is the frequentist confidence
+interval reported alongside the Bayesian credible interval of the posterior; the two
+answer different questions and are named separately throughout.
+
+\begin{thebibliography}{10}
+
+\bibitem{wilson1927}
+E.~B. Wilson, ``Probable inference, the law of succession, and statistical
+inference,'' \emph{Journal of the American Statistical Association}, vol.~22, no.~158,
+pp.~209--212, 1927.
+
+\bibitem{laplace1814}
+P.~S. Laplace, \emph{Essai philosophique sur les probabilit\'es}, 1814.
+
+\bibitem{carlin2000}
+B.~P. Carlin and T.~A. Louis, \emph{Bayes and Empirical Bayes Methods for Data
+Analysis}, Chapman \& Hall/CRC, 2000.
+
+\bibitem{efron1975}
+B.~Efron and C.~Morris, ``Data analysis using Stein's estimator and its
+generalizations,'' \emph{Journal of the American Statistical Association}, vol.~70,
+no.~350, pp.~311--319, 1975.
+
+\bibitem{efron2010}
+B.~Efron, \emph{Large-Scale Inference: Empirical Bayes Methods for Estimation, Testing,
+and Prediction}, Cambridge University Press, 2010.
+
+\bibitem{agresti1998}
+A.~Agresti and B.~A. Coull, ``Approximate is better than `exact' for interval
+estimation of binomial proportions,'' \emph{The American Statistician}, vol.~52, no.~2,
+pp.~119--126, 1998.
+
+\bibitem{feller1968}
+W.~Feller, \emph{An Introduction to Probability Theory and Its Applications}, Wiley,
+1968.
+
+\bibitem{baumeister2001}
+R.~F. Baumeister, E.~Bratslavsky, C.~Finkenauer, and K.~D. Vohs, ``Bad is stronger
+than good,'' \emph{Review of General Psychology}, vol.~5, no.~4, pp.~323--370, 2001.
+
+\bibitem{zenodo}
+Highworth AI, ``Highworth model scores dataset,'' Zenodo,
+doi:10.5281/zenodo.24710023.
+
+\bibitem{groves2004}
+R.~M. Groves, \emph{Survey Errors and Survey Costs}, Wiley, 2004.
+
+\end{thebibliography}
+
+\end{document}

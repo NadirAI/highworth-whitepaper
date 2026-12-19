@@ -1,0 +1,323 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{1.5em}
+\setlength{\parskip}{0.3em}
+
+\title{\textbf{Highworth AI: A Community-Trust Metric\\ for AI Model Worth}}
+\author{Highworth AI\\ highworth.ai}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\noindent
+Benchmarks measure what a model can do; they do not measure what a model is worth.
+We define a metric, the \emph{worth-it score}, as the Bayesian-shrunk share of
+collected evaluations that express a positive willingness to pay for a model again.
+The score is the posterior mean of a Beta-Binomial model with an empirical prior set
+to the site-wide mean. Models are ordered by a conservative lower bound of the
+posterior distribution, not by the point estimate. We state, explicitly, what the
+metric is and is not: it reflects publicly expressed sentiment from a convenience
+sample of vocal users, not a verified census of paying customers. We derive the
+estimator, quantify its uncertainty, and list the method's known biases.
+
+The score is one of three public signals. The other two --- a within-category grade and
+a price-adjusted value index --- are described in Section~8.
+\end{abstract}
+
+\section{Introduction}
+
+Commerce in AI models has come to rely almost exclusively on benchmarks serving as
+trusted third parties to rank capability. Benchmarks answer one question: \emph{how does
+this model perform on a test?} A buyer asks a different question --- \emph{should I hand
+this model a real task, at a real price, with real consequences?}
+
+These are complementary questions, not competing ones. A benchmark measures capability
+under controlled conditions; a worth-it metric measures whether real users believe that
+capability justifies its cost. Neither substitutes for the other.
+
+We built Highworth AI to answer the second question. The method is simple to state and
+open to verification: we collect genuine user sentiment from public communities, classify
+each evaluation as positive, negative, or mixed, and shrink the resulting proportion
+toward a prior before ordering models conservatively. This paper specifies the computation.
+
+\section{The worth-it score}
+
+We define an \emph{evaluation} as a single unit of evidence produced by one reviewer. Each
+evaluation is classified \emph{positive} (the reviewer gave a positive review), \emph{negative}
+(they would not), or \emph{mixed} (both, depending on the task). A mixed evaluation is not
+discarded; it is counted as one half positive and one half negative.
+
+Let $pos$ be the count of positive evaluations, $mix$ the count of mixed evaluations, and
+$n$ the total. Define the effective success count
+\begin{equation}
+k = pos + 0.5 \cdot mix
+\end{equation}
+
+The raw proportion is $k/n$.
+
+The raw proportion is not the score. With two evaluations, both positive, the raw
+proportion is 100\% --- not because the model is perfect, but because the sample is two.
+A proportion computed from a handful of evaluations is noise dressed as a number. We
+therefore shrink every estimate toward a prior, as described next.
+
+\section{Bayesian shrinkage}
+
+We model the true proportion $p$ with a Beta-Binomial model. Let the prior be a Beta
+distribution $\mathrm{Beta}(\alpha, \beta)$, where
+\begin{equation}
+\alpha = M p_0, \qquad \beta = M (1 - p_0)
+\end{equation}
+The parameter $p_0$ is the prior mean --- the proportion we expect before seeing
+evidence. The parameter $M$ is the prior strength --- the effective number of
+pseudo-evaluations assumed to exist before the data.
+
+Given $k$ effective successes out of $n$ evaluations, the posterior is
+$\mathrm{Beta}(\alpha + k,\ \beta + n - k)$, and its mean is
+\begin{equation}
+\mathrm{score}
+= \frac{\alpha + k}{\alpha + \beta + n}
+= \frac{M p_0 + pos + 0.5 \cdot mix}{M + n}
+\end{equation}
+This is the worth-it score. It is the posterior mean of a Beta-Binomial model under a
+quadratic loss.
+
+The effect is deliberate. A model with two positive evaluations does not receive a
+100\% score; it is pulled toward $p_0$, hard when $n$ is small and barely at all when
+$n$ is large. Volume is not a bonus added on top of quality; it is the amount of
+evidence that lets a high score stand.
+
+\section{The prior}
+
+The prior anchors the entire scale. Without it, the leaderboard would be owned by
+models with two enthusiastic evaluations, and every model with a thousand evaluations
+would be buried under them.
+
+We set the prior per channel. Each channel has its own base rate $p_s$ --- the
+corpus-wide worth-it rate of that channel. The base rates differ sharply: GitHub issues
+run 19\% positive, Hacker News runs 56\%, and Reddit runs 49\%. A single site-wide
+prior would make a model's score partly reflect where it gets discussed rather than
+whether it is worth it.
+
+We set $M = 15$ for the all-time score and $M = 10$ for a single week, applied per
+channel. The all-time score is more conservative; the weekly score is more responsive.
+
+Two consequences follow and are stated for completeness. First, the base rates $p_s$ are
+dynamic: when a channel's rate shifts, every score that uses it shifts slightly. Second,
+the published score is versioned (v4 as of this writing), and scores computed under
+earlier formulas are not retroactively recalculated.
+
+\section{Per-channel shrinkage}
+
+Different channels have different base rates, so each channel is shrunk toward its own.
+
+A bug tracker like GitHub issues runs 19\% positive --- it does not sample users; it
+samples the unhappy. The people who file issues are, by construction, the people for
+whom the model failed. So a model's GitHub sentiment is shrunk toward 19\%, not toward a
+site-wide 48\%. GitHub issues also count at 0.3 weight --- a bug report is a different
+signal from positive community sentiment. Hacker News runs 56\% positive, so a model's HN sentiment is shrunk
+toward 56\%. This keeps a model's score from depending on where it happens to be
+discussed. The rule is uniform across the site.
+
+\section{Uncertainty and ordering}
+
+The displayed percentage is the point estimate. The ranking is not.
+
+A ranking that sorts by point estimate rewards the model with the narrowest evidence
+and the luckiest week. We order instead by the conservative score, the 5\% quantile of
+the posterior distribution:
+\begin{equation}
+\mathrm{conservative} = p - 1.645 \cdot SE,
+\qquad
+SE = \sqrt{\frac{p(1-p)}{n + M}}
+\end{equation}
+where $p$ is the shrunk proportion and $SE$ its posterior standard deviation. The
+normal approximation above is a convenience; the ordering quantile can be computed
+exactly from the Beta posterior.
+
+Two intervals are reported and are distinct, and we name them separately to avoid
+conflation. For ten evaluations with seven positives ($\hat p = 0.7$):
+
+\begin{itemize}
+\item the \emph{frequentist Wilson confidence interval} on the raw proportion is
+roughly 40\%--89\% \cite{wilson1927};
+\item the \emph{Bayesian credible interval} of the posterior
+$\mathrm{Beta}(14.2, 10.8)$ is roughly 37\%--76\%.
+\end{itemize}
+
+The posterior mean is 56.8\%. Adjacent ranks five or ten points apart may be noise, and
+are not to be read as a real ordering.
+
+\section{Consensus}
+
+A worth-it score near 50\% means the community is split. A score near 50\% with a large
+sample means the split is genuine, not an artifact of small numbers.
+
+We measure this with the consensus
+\begin{equation}
+\mathrm{consensus} = \frac{|worth - not\text{-}worth|}{worth + not\text{-}worth}
+\end{equation}
+The consensus lies in $[0, 1]$. A value of 1 means the community agrees, whether for or
+against; a value of 0 means it is evenly divided. We emphasize: high consensus means
+\emph{agreement}, not \emph{approval}. A model unanimously judged \emph{not} worth it has
+consensus 1. The metric measures polarization, not quality.
+
+\section{Grades and the value index}
+
+The worth-it score is one signal. The site also publishes two others, and the three are
+deliberately not interchangeable.
+
+A \emph{grade} (A+, A, B+, B, C+, C, D) is computed within a category, never across the
+whole site: a video model and a chat model are not judged by the same yardstick. The
+grade is a percentile within the category --- A+ is the top 5\%, A the top 10\%, and so
+on --- so two models with the same worth-it score can carry different grades in
+different categories. A category with fewer than ten scored models is not graded at all.
+
+A \emph{value index} combines the worth-it score with a price bonus, so that free and
+very cheap models receive a small boost. It answers a different question --- \emph{is
+this model worth the money?} --- and is not to be read as the worth-it score itself.
+
+\section{Calculations}
+
+We consider the shrinkage at a fixed raw proportion. Let $p_0 = 0.48$ and $M = 15$. For
+a model with a raw 70\% positive share, the worth-it score as a function of sample size
+is
+
+\begin{center}
+\begin{tabular}{r r r r}
+\hline
+evaluations $n$ & successes $k$ & raw & worth-it score \\
+\hline
+10   & 7    & 70\% & $(7 + 7.2)/25 = 56.8\%$ \\
+30   & 21   & 70\% & $(21 + 7.2)/45 = 62.7\%$ \\
+100  & 70   & 70\% & $(70 + 7.2)/115 = 67.1\%$ \\
+500  & 350  & 70\% & $(350 + 7.2)/515 = 69.4\%$ \\
+2000 & 1400 & 70\% & $(1400 + 7.2)/2015 = 69.8\%$ \\
+\hline
+\end{tabular}
+\end{center}
+
+The same raw proportion of 70\% is worth 56.8\% at ten evaluations and 69.8\% at two
+thousand. The prior dominates the small sample and recedes as evidence accumulates.
+
+A model with two evaluations, both positive, receives
+\begin{equation}
+\frac{2 + 7.2}{2 + 15} = 54.1\%
+\end{equation}
+A model with one hundred evaluations, all positive, receives
+\begin{equation}
+\frac{100 + 7.2}{100 + 15} = 93.2\%
+\end{equation}
+A 100\% on two evaluations does not equal a 100\% on one hundred.
+
+One consequence is worth naming: the shrinkage compresses scores toward 48\%. Most
+models cluster near the prior, and a five-point gap is usually not statistically
+meaningful. We prefer to say ``not distinguishable'' over manufacturing a false
+ordering.
+
+\section{Data integrity}
+
+The entire method rests on one assumption: that the evaluations are real.
+
+Every stored evaluation is a verbatim quotation from a public source, attributed to its
+origin, with a link where one exists. Non-English evaluations are translated faithfully
+before storage. If no genuine feedback exists for a model, the model shows fewer
+evaluations --- not fabricated ones.
+
+The positive/negative/mixed label is assigned during collection by judging the tone of
+the verbatim quotation, and a sample of labels is spot-checked by hand. We do not yet
+publish an inter-annotator agreement rate; we state this rather than hide it. Evaluation
+inclusion and exclusion rules --- advertising, self-promotion, and rephrased secondhand
+content are excluded --- and cross-platform deduplication are applied uniformly.
+
+The dataset is published under CC BY 4.0, archived on Zenodo with a concept DOI that
+always resolves to the latest weekly snapshot \cite{zenodo}.
+
+\section{Limitations}
+
+The method has known limits, and we state them rather than hide them.
+
+The sample is a convenience sample, not a random sample. We search keywords, open the
+threads that match, and quote them verbatim. This introduces systematic bias: \emph{anger
+bias} (people post when unhappy), \emph{channel demographics} (Hacker News is more
+skeptical, Bilibili more enthusiastic), and \emph{launch bias} (new models concentrate
+complaints in their first two weeks). Using multiple channels reduces dependence on any
+one source, but it does not make the biases cancel --- and we do not claim that it does.
+
+We do not verify that every reviewer actually paid. A public post expressing willingness
+a positive review is a stated opinion, not a verified fact. The metric therefore
+reflects the vocal community, not a verified census of paying customers.
+
+The base rates $p_s$ are themselves estimated from the same biased sample, so
+shrinkage pulls every model toward values that are themselves biased. This does not remove the bias; it
+spreads it uniformly.
+
+Versions are scored separately. A fresh version starts from the global prior, not from
+its predecessor's score; this is conservative, but it understates a successor that
+inherits the quality of a well-reviewed predecessor.
+
+\section{Conclusion}
+
+We have proposed a metric for AI model worth built on a different substrate than the
+benchmark --- complementary to it, not a replacement for it.
+
+The worth-it score is the posterior mean of a Beta-Binomial model, ordered by a
+conservative lower bound, and sourced from verbatim, attributable evaluations. It is a
+transparent measure of publicly expressed sentiment, not a claim to objective truth.
+
+We built it because the power to judge an AI model should not rest only with whoever
+controls the benchmark, nor with whoever writes the loudest marketing. The method is
+open, the samples are open, the disagreements are open --- and every score can be
+recomputed from published data.
+
+\begin{thebibliography}{10}
+
+\bibitem{wilson1927}
+E.~B. Wilson, ``Probable inference, the law of succession, and statistical
+inference,'' \emph{Journal of the American Statistical Association}, vol.~22, no.~158,
+pp.~209--212, 1927.
+
+\bibitem{laplace1814}
+P.~S. Laplace, \emph{Essai philosophique sur les probabilit\'es}, 1814.
+
+\bibitem{carlin2000}
+B.~P. Carlin and T.~A. Louis, \emph{Bayes and Empirical Bayes Methods for Data
+Analysis}, Chapman \& Hall/CRC, 2000.
+
+\bibitem{efron1975}
+B.~Efron and C.~Morris, ``Data analysis using Stein's estimator and its
+generalizations,'' \emph{Journal of the American Statistical Association}, vol.~70,
+no.~350, pp.~311--319, 1975.
+
+\bibitem{efron2010}
+B.~Efron, \emph{Large-Scale Inference: Empirical Bayes Methods for Estimation, Testing,
+and Prediction}, Cambridge University Press, 2010.
+
+\bibitem{agresti1998}
+A.~Agresti and B.~A. Coull, ``Approximate is better than `exact' for interval
+estimation of binomial proportions,'' \emph{The American Statistician}, vol.~52, no.~2,
+pp.~119--126, 1998.
+
+\bibitem{feller1968}
+W.~Feller, \emph{An Introduction to Probability Theory and Its Applications}, Wiley,
+1968.
+
+\bibitem{baumeister2001}
+R.~F. Baumeister, E.~Bratslavsky, C.~Finkenauer, and K.~D. Vohs, ``Bad is stronger
+than good,'' \emph{Review of General Psychology}, vol.~5, no.~4, pp.~323--370, 2001.
+
+\bibitem{zenodo}
+Highworth AI, ``Highworth model scores dataset,'' Zenodo,
+doi:10.5281/zenodo.24710023.
+
+\bibitem{groves2004}
+R.~M. Groves, \emph{Survey Errors and Survey Costs}, Wiley, 2004.
+
+\end{thebibliography}
+
+\end{document}
