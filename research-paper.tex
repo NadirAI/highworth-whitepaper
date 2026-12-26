@@ -24,12 +24,12 @@ evaluations that express a positive willingness to pay for a model again. The sc
 the posterior mean of a Beta-Binomial model under quadratic loss, with empirical \emph{per-channel} priors: each channel is shrunk toward its own base rate
 rather than a single site-wide mean, and models are ranked by a conservative lower bound
 of the posterior rather than by the point estimate. We evaluate the metric on a corpus
-of 6{,}950 verbatim evaluations of 120 models across twenty public channels. The
-shrinkage reorders the ranking (Kendall's $\tau = 0.67$ against the raw proportion); the
+of 8{,}588 verbatim evaluations of 131 models across 35 public channels. The
+shrinkage reorders the ranking (Kendall's $\tau = 0.89$ against the raw proportion); the
 metric is insensitive to its prior strength;
 and a leave-one-channel-out analysis shows no single channel moves a score by more than
-3.0 percentage points on average. We find no positive relationship between worth and
-price (Spearman $\rho = -0.12$), suggesting that higher price does not buy higher worth.
+2.4 percentage points on average. We find no positive relationship between worth and
+price (Spearman $\rho = -0.34$), suggesting that higher price does not buy higher worth.
 We state explicitly what the metric is and is not: it reflects publicly expressed
 sentiment from a convenience sample of vocal users, not a verified census of paying
 customers.
@@ -97,6 +97,16 @@ $\mathrm{Beta}(\alpha + k,\ \beta + n - k)$, and its mean is
 \label{eq:score}
 \end{equation}
 This is the worth-it score. It is the posterior mean of a Beta-Binomial model under
+
+For a model discussed across multiple channels, each channel $s$ contributes its own
+$k_s$ and $n_s$ with weight $w_s$ ($w_{\mathrm{github}} = 0.3$, all other channels 1).
+The single prior mean $p_0$ is replaced by the weighted average of the channel base
+rates, $\bar p = \sum_s w_s p_s / \sum_s w_s$, and the score becomes
+\begin{equation}
+\mathrm{score}
+= \frac{\sum_s w_s (pos_s + 0.5 \cdot mix_s) + M \bar p}{\sum_s w_s n_s + M}
+\end{equation}
+with $M$ added once per model, not once per channel.
 quadratic loss, and is the Bayes estimator for the problem of Section~2. Volume is not a
 bonus added to quality; it is the amount of evidence that lets a high score stand.
 
@@ -104,8 +114,9 @@ bonus added to quality; it is the amount of evidence that lets a high score stan
 
 We set the prior per channel. Each channel $s$ has its own base rate $p_s$, the
 corpus-wide worth-it rate of that channel. The base rates differ sharply: GitHub issues
-run 19\% positive, Hacker News runs 56\%, and Reddit runs 49\%. We set $M = 15$ for the
-all-time score and $M = 10$ for a single week, applied per channel.
+run 34\% positive, Hacker News runs 55\%, and Reddit runs 50\%. We set $M = 15$ for the
+all-time score and $M = 10$ for a single week, added once per model on top of the
+channel-weighted average prior.
 
 The base rates $p_s$ are empirical, recomputed from the live corpus, so they drift as the
 corpus grows. The score is versioned, and scores computed under earlier formulas are not
@@ -114,9 +125,9 @@ retroactively recalculated.
 \section{Per-channel shrinkage}
 
 Different channels have different base rates, so each channel is shrunk toward its own. A
-bug tracker like GitHub issues runs 19\% positive --- it collects the unhappy --- so a
-model's GitHub sentiment is shrunk toward 19\%, not toward a site-wide 48\%. GitHub issues also count at 0.3 weight, because a bug report is a different signal from positive community sentiment. Hacker News
-runs 56\% positive, so a model's HN sentiment is shrunk toward 56\%. This keeps a model's
+bug tracker like GitHub issues runs 34\% positive --- it collects the unhappy --- so a
+model's GitHub sentiment is shrunk toward 34\%, not toward a site-wide average. GitHub issues also count at 0.3 weight, because a bug report is a different signal from positive community sentiment. Hacker News
+runs 55\% positive, so a model's HN sentiment is shrunk toward 55\%. This keeps a model's
 score from depending on where it happens to be discussed. Section~9.7 reports the
 sensitivity of the ranking to the prior strength.
 
@@ -147,8 +158,8 @@ it has consensus 1.
 
 \section{Results}
 
-We evaluate the metric on a corpus collected between November and December 2026: 6{,}950
-verbatim evaluations of 120 models across twenty public channels.
+We evaluate the metric on a corpus collected between November and December 2026: 8{,}588
+verbatim evaluations of 131 models across 35 public channels.
 
 \subsection{Corpus construction}
 
@@ -165,10 +176,10 @@ resolves to the latest weekly snapshot.
 
 \subsection{Data overview}
 
-The four largest channels account for 71\% of the corpus: Hacker News (25\%), Bilibili
-(20\%), V2EX (13\%), and Reddit (12\%), with YouTube (12\%), GitHub (3.5\%), independent
-blogs (3\%), and Hugging Face (2.5\%) making up most of the rest. The sentiment
-distribution is 35\% positive, 26\% mixed, and 39\% negative. The negative skew is
+The four largest channels account for 70\% of the corpus: Hacker News (26\%), Bilibili
+(19\%), V2EX (14\%), and YouTube (11\%), with Reddit (10\%), GitHub (6\%), Hugging Face
+(4\%), and independent blogs (1.5\%) making up most of the rest. The sentiment
+distribution is 26\% positive, 45\% mixed, and 29\% negative. The negative skew is
 consistent with the anger bias discussed in Section~12.
 
 \subsection{Per-channel base rates}
@@ -180,18 +191,18 @@ The channels are not interchangeable evidence. Their worth-it base rates differ 
 \toprule
 channel & evaluations & base rate \\
 \midrule
-GitHub issues     & 242  & 19\% \\
-Google AI forum   & 116  & 19\% \\
-V2EX              & 879  & 45\% \\
-Bilibili          & 1368 & 47\% \\
-Reddit            & 850  & 49\% \\
-YouTube           & 805  & 50\% \\
-Hacker News       & 1752 & 56\% \\
+GitHub issues     & 511  & 34\% \\
+Google AI forum   & 159  & 24\% \\
+V2EX              & 1182 & 45\% \\
+Bilibili          & 1619 & 45\% \\
+Reddit            & 850  & 50\% \\
+YouTube           & 949  & 56\% \\
+Hacker News       & 2246 & 55\% \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-A bug tracker samples the unhappy (19\%); an enthusiast community runs warm (56\%). A
+A bug tracker samples the unhappy (34\%); an enthusiast community runs warm (56\%). A
 single global prior would therefore make a model's score partly reflect \emph{where} it
 gets discussed --- open-weight models collect GitHub issues, closed API models collect
 community posts --- rather than whether it is worth it. We shrink each channel toward its
@@ -204,19 +215,19 @@ own base rate instead.
 \toprule
 evaluations per model & models & share \\
 \midrule
-1--9   & 2   & 1.7\% \\
-10--49 & 39  & 32.5\% \\
-50--99 & 74  & 61.7\% \\
-100+   & 5   & 4.2\% \\
+1--9   & 4   & 3.1\% \\
+10--49 & 38  & 29.0\% \\
+50--99 & 69  & 52.7\% \\
+100+   & 20  & 15.3\% \\
 \midrule
-total  & 120 & 100\% \\
+total  & 131 & 100\% \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-Most models (62\%) carry 50--99 evaluations. The shrinkage is therefore small on average:
-the mean shift from raw to shrunk proportion is $-0.5$ percentage points. It is large
-only for the two models with fewer than ten evaluations.
+Most models (53\%) carry 50--99 evaluations. The shrinkage is therefore small on average:
+the mean shift from raw to shrunk proportion is $+0.3$ percentage points. It is large
+only for the four models with fewer than ten evaluations.
 
 \subsection{Shrinkage on high-volume models}
 
@@ -225,27 +236,27 @@ only for the two models with fewer than ten evaluations.
 \toprule
 model & evaluations & raw & worth-it \\
 \midrule
-DeepSeek V4.1 Flash & 100 & 64.0\% & 55.2\% \\
-Claude Opus 5.5     & 100 & 63.0\% & 57.1\% \\
-Gemini 4 Neon       & 100 & 63.0\% & 52.3\% \\
-OpenAI dots         & 100 & 50.5\% & 48.9\% \\
-Perplexity          & 100 & 40.0\% & 45.0\% \\
+GPT-6.3 Astra       & 193 & 49.7\% & 51.0\% \\
+Nano Banana 3       & 153 & 55.6\% & 55.1\% \\
+Claude Code         & 135 & 44.8\% & 48.3\% \\
+DeepSeek V4.1 Flash & 130 & 57.3\% & 56.6\% \\
+Gemini 4 Neon       & 129 & 59.3\% & 57.8\% \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-At $n=100$ the prior contributes little; the score is close to the raw proportion, and a
-negatively reviewed model (Perplexity) is pulled slightly \emph{up} toward the prior.
+At $n\approx 130$ the prior contributes little; the score is close to the raw proportion, and a
+negatively reviewed model (Claude Code, 44.8\% raw) is pulled slightly \emph{up} toward the prior (48.3\%).
 
 \subsection{Case study}
 
-Two high-volume models illustrate the metric in practice. Claude Opus 5.5 carries 100
-evaluations at a raw 63.0\% positive share, shrunk to 57.1\%; a representative verbatim
+Two high-volume models illustrate the metric in practice. Claude Opus 5.5 carries 123
+evaluations at a raw 55.3\% positive share, shrunk to 54.9\%; a representative verbatim
 evaluation reads: \emph{``Phenomenal model, not sure what they did, but I have been able
-to do so much with my \$20 plan!''} Perplexity carries 100 evaluations at a raw 40.0\%
-share, shrunk to 45.0\%; a representative negative evaluation reads: \emph{``The problem
+to do so much with my \$20 plan!''} Perplexity carries 100 evaluations at a raw 37.0\%
+share, shrunk to 38.6\%; a representative negative evaluation reads: \emph{``The problem
 is: Perplexity is a feature, not a product.''} The two sit on opposite sides of the prior,
-and the shrinkage moves each toward 48\% --- upward for the negative model, downward for
+and the shrinkage moves each toward 49\% --- upward for the negative model, downward for
 the positive one --- by a margin governed by $n$ and $M$.
 
 \subsection{Score distribution}
@@ -256,16 +267,18 @@ the positive one --- by a margin governed by $n$ and $M$.
 worth-it score & models \\
 \midrule
 30--34\% & 1  \\
-35--39\% & 6  \\
-40--44\% & 21 \\
-45--49\% & 59 \\
-50--54\% & 28 \\
-55--59\% & 5  \\
+35--39\% & 9  \\
+40--44\% & 19 \\
+45--49\% & 28 \\
+50--54\% & 24 \\
+55--59\% & 16 \\
+60--64\% & 7  \\
+65--69\% & 1  \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-The scores cluster around the prior (mean 47.5\%); 87 of 120 models fall between 45\% and
+The scores cluster around the prior (mean 49.2\%); 58 of 131 models fall between 45\% and
 54\%. This is the consequence of shrinkage toward the prior, and we regard it as honest
 rather than a defect: a five-point gap between adjacent models is rarely statistically
 meaningful.
@@ -273,25 +286,25 @@ meaningful.
 \begin{figure}[h]
 \centering
 \begin{tikzpicture}[scale=0.72]
-\foreach \x/\y/\l in {0/1/30--34,1/6/35--39,2/21/40--44,3/59/45--49,4/28/50--54,5/5/55--59}
+\foreach \x/\y/\l in {0/1/30--34,1/9/35--39,2/19/40--44,3/28/45--49,4/24/50--54,5/16/55--59,6/7/60--64,7/1/65--69}
 {
-  \fill[blue!45] (\x*1.25,0) rectangle (\x*1.25+0.85,\y/4.6);
+  \fill[blue!45] (\x*1.25,0) rectangle (\x*1.25+0.85,\y/3);
   \node[anchor=north,font=\scriptsize] at (\x*1.25+0.42,-0.25) {\l};
 }
-\draw[->] (-0.3,0) -- (9.3,0);
-\draw[->] (-0.3,0) -- (-0.3,8.3);
-\node[anchor=east,font=\scriptsize] at (-0.35,8.1) {36};
+\draw[->] (-0.3,0) -- (9.9,0);
+\draw[->] (-0.3,0) -- (-0.3,9.8);
+\node[anchor=east,font=\scriptsize] at (-0.35,9.0) {28};
 \node[anchor=east,font=\scriptsize] at (-0.35,0) {0};
-\node[anchor=south,font=\scriptsize] at (4.5,8.5) {models};
+\node[anchor=south,font=\scriptsize] at (4.5,9.9) {models};
 \end{tikzpicture}
-\caption{Distribution of the worth-it score across 120 models. The scores cluster around
-the prior mean of 48\%.}
+\caption{Distribution of the worth-it score across 131 models. The scores cluster around
+the prior mean of 49\%.}
 \end{figure}
 
 \subsection{Ranking stability}
 
 The shrinkage is not cosmetic. Ranking by the raw proportion and ranking by the shrunk
-score differ: Kendall's $\tau = 0.67$ between the two orderings. The disagreement is
+score differ: Kendall's $\tau = 0.89$ between the two orderings. The disagreement is
 concentrated among small-sample models, which is exactly where the raw proportion is
 least trustworthy. The shrinkage reorders precisely the models whose ranking should
 change.
@@ -299,8 +312,8 @@ change.
 \subsection{Sensitivity}
 
 \emph{Prior strength.} Recomputing the score with $M \in \{5, 10, 15, 20, 30\}$ leaves the
-ranking nearly unchanged, and at the observed sample sizes the metric is insensitive to
-its single free parameter.
+ranking nearly unchanged (Kendall's $\tau \geq 0.94$ against the $M = 15$ ordering), and at
+the observed sample sizes the metric is insensitive to its single free parameter.
 
 \subsection{Leave-one-channel-out}
 
@@ -309,27 +322,27 @@ its single free parameter.
 \toprule
 channel removed & mean $|\Delta$ score$|$ (pp) \\
 \midrule
-Hacker News & 3.01 \\
-Bilibili    & 2.08 \\
-YouTube     & 1.26 \\
-V2EX        & 1.25 \\
-Reddit      & 1.24 \\
-GitHub      & 0.52 \\
+Hacker News & 2.37 \\
+Bilibili    & 2.23 \\
+YouTube     & 1.34 \\
+V2EX        & 1.07 \\
+Reddit      & 0.88 \\
+GitHub      & 0.38 \\
 Hugging Face & 0.33 \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-Removing the single largest channel moves a score by 3.0 percentage points on average;
+Removing the single largest channel moves a score by 2.4 percentage points on average;
 every other channel moves it by less. No single channel drives the metric.
 
 \subsection{Worth, price, and context}
 
-We find no positive relationship between worth and price. Across the 54 models with a
+We find no positive relationship between worth and price. Across the 59 models with a
 numeric input price, the Spearman correlation between the worth-it score and price is
-$-0.12$: if anything, more expensive models score slightly \emph{lower}. Across the 20
-models with a documented context window, the correlation with worth is $+0.34$, a weak
-positive association we do not over-interpret.
+$-0.34$: if anything, more expensive models score \emph{lower}. Across the 25
+models with a documented context window, the correlation with worth is $-0.01$, essentially
+nil, and we do not read anything into it.
 
 \section{Related work}
 
@@ -392,7 +405,7 @@ version starts from the global prior rather than from its predecessor's score.
 We have proposed and evaluated a metric for AI model worth built on a different substrate
 than the benchmark --- complementary to it, not a replacement. The worth-it score is the
 posterior mean of a Beta-Binomial model under quadratic loss, ordered conservatively, and
-sourced from verbatim, attributable evaluations. On a corpus of 6{,}950 evaluations of 120
+sourced from verbatim, attributable evaluations. On a corpus of 8{,}588 evaluations of 131
 models, the metric is well-behaved, insensitive to its free parameters, robust to the
 removal of any single channel, and it reveals that worth and price are not positively
 associated. It is a transparent measure of publicly expressed sentiment, not a claim to

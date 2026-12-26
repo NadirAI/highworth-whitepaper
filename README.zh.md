@@ -25,11 +25,14 @@
 每条评价被分为**正面**、**负面**或**混合**。分数是 Beta-Binomial 模型的后验均值：
 
 ```
-score = (M·p₀ + pos + 0.5·mix) / (M + n)
+w_s   = 0.3 (GitHub issues), 1.0 otherwise
+avg_p = Σ w_s·p_s / Σ w_s
+score = (Σ w_s·(pos_s + 0.5·mix_s) + M·avg_p) / (Σ w_s·n_s + M)
+M     = 15 all-time / 10 weekly (once per model)
 ```
 
-- **分渠道先验** —— 每个社区有各自的基线（GitHub issue 约 19% 正面，Hacker News 约
-  56%），模型分数不取决于它在哪儿被讨论。
+- **分渠道先验** —— 每个社区有各自的基线（GitHub issue 约 34% 正面，Hacker News 约
+  55%），模型分数不取决于它在哪儿被讨论。
 - **保守排序** —— 按后验分布的保守下界（`p − 1.645·SE`）排序，而非点估计，几条热情
   好评无法霸榜。
 - **三个公开信号** —— worth-it 分数、类内等级（A+…D）、性价比指数，外加**共识度**

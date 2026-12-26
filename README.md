@@ -30,11 +30,14 @@ Every evaluation is classified **positive**, **negative**, or **mixed**. The sco
 posterior mean of a Beta-Binomial model:
 
 ```
-score = (M·p₀ + pos + 0.5·mix) / (M + n)
+w_s   = 0.3 (GitHub issues), 1.0 otherwise
+avg_p = Σ w_s·p_s / Σ w_s
+score = (Σ w_s·(pos_s + 0.5·mix_s) + M·avg_p) / (Σ w_s·n_s + M)
+M     = 15 all-time / 10 weekly (once per model)
 ```
 
-- **Per-channel priors** — each community gets its own baseline (GitHub issues run ~19%
-  positive, Hacker News ~56%), so a model's score doesn't depend on where it happens to be
+- **Per-channel priors** — each community gets its own baseline (GitHub issues run ~34%
+  positive, Hacker News ~55%), so a model's score doesn't depend on where it happens to be
   discussed.
 - **Conservative ordering** — models are ranked by a conservative lower bound of the
   posterior (`p − 1.645·SE`), not the point estimate, so a handful of enthusiastic reviews
@@ -63,8 +66,8 @@ leaderboard of AI models, scored by the people who actually use them.
 
 ## Research paper (technical document)
 
-A deeper technical write-up of the method, with empirical results on 7,122 evaluations of
-123 models: [Highworth-AI-Research-Paper.pdf](Highworth-AI-Research-Paper.pdf)
+A deeper technical write-up of the method, with empirical results on 8,588 evaluations of
+131 models: [Highworth-AI-Research-Paper.pdf](Highworth-AI-Research-Paper.pdf)
 ([source](research-paper.tex)).
 
 ## Open data

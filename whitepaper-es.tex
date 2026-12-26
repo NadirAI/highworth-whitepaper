@@ -25,8 +25,7 @@ Los benchmarks miden lo que un modelo puede hacer; no miden lo que un modelo val
 Definimos una métrica, la \emph{puntuación worth-it}, como la proporción de
 evaluaciones recopiladas que expresan una sentimiento positivo hacia un
 modelo, contraída mediante inferencia bayesiana. La puntuación es la media posterior de
-un modelo Beta-Binomial con una distribución a priori empírica igual a la media del
-sitio. Los modelos se ordenan por el límite inferior conservador de la distribución
+un modelo Beta-Binomial con una distribución a priori empírica por canal. Los modelos se ordenan por el límite inferior conservador de la distribución
 posterior, no por la estimación puntual. Declaramos explícitamente qué es y qué no es
 la métrica: refleja el sentimiento expresado públicamente por una muestra de
 conveniencia de usuarios activos, no un censo verificado de clientes de pago. Derivamos
@@ -96,6 +95,16 @@ $\mathrm{Beta}(\alpha + k,\ \beta + n - k)$, y su media es
 = \frac{M p_0 + pos + 0.5 \cdot mix}{M + n}
 \end{equation}
 Esta es la puntuación worth-it. Es la media posterior de un modelo Beta-Binomial bajo
+
+Cuando un modelo se discute en varios canales, cada canal $s$ aporta sus propios
+$k_s$ y $n_s$ con peso $w_s$ ($w_{\mathrm{github}} = 0.3$, el resto 1). La media a priori
+$p_0$ se sustituye por la media ponderada de las tasas base por canal,
+$\bar p = \sum_s w_s p_s / \sum_s w_s$, y la puntuación queda
+\begin{equation}
+\mathrm{score}
+= \frac{\sum_s w_s (pos_s + 0.5 \cdot mix_s) + M \bar p}{\sum_s w_s n_s + M}
+\end{equation}
+donde $M$ se suma una vez por modelo, no una vez por canal.
 una pérdida cuadrática.
 
 El efecto es deliberado. Un modelo con dos evaluaciones positivas no recibe una
@@ -111,12 +120,11 @@ bajo ellos.
 
 Fijamos la priori por canal. Cada canal tiene su propia tasa base $p_s$ --- la tasa
 worth-it del canal en todo el corpus. Las tasas base difieren mucho: los issues de GitHub
-corren 19\% positivos, Hacker News corre 56\%, y Reddit corre 49\%. Una sola priori del
+corren 34\% positivos, Hacker News corre 55\%, y Reddit corre 50\%. Una sola priori del
 sitio haría que la puntuación de un modelo reflejara en parte dónde se discute en lugar
 de si vale la pena.
 
-Fijamos $M = 15$ para la puntuación acumulada y $M = 10$ para una sola semana, aplicados
-por canal. La puntuación acumulada es más conservadora; la semanal es más reactiva.
+Fijamos $M = 15$ para la puntuación acumulada y $M = 10$ para una sola semana, añadidos una vez por modelo, sobre la priori media ponderada por canal. La puntuación acumulada es más conservadora; la semanal es más reactiva.
 
 Dos consecuencias siguen y se enuncian por completitud. Primera, las tasas base $p_s$ son
 dinámicas: cuando la tasa de un canal cambia, toda puntuación que la usa cambia
@@ -129,11 +137,11 @@ retroactivamente.
 Distintos canales tienen distintas tasas base, así que cada canal se contrae hacia la
 suya.
 
-Un rastreador de bugs como los issues de GitHub corre 19\% positivo --- no muestrea a los
+Un rastreador de bugs como los issues de GitHub corre 34\% positivo --- no muestrea a los
 usuarios; muestrea a los descontentos. Las personas que abren issues son, por
 construcción, las personas para quienes el modelo falló. Así que el sentimiento de GitHub
-de un modelo se contrae hacia 19\%, no hacia un 48\% del sitio. Los issues de GitHub también cuentan con 0.3 de peso --- un reporte de bug es una señal distinta a el sentimiento positivo de la comunidad. Hacker News corre 56\%
-positivo, así que el sentimiento de HN de un modelo se contrae hacia 56\%. Esto evita que
+de un modelo se contrae hacia 34\%, no hacia un promedio del sitio. Los issues de GitHub también cuentan con 0.3 de peso --- un reporte de bug es una señal distinta a el sentimiento positivo de la comunidad. Hacker News corre 55\%
+positivo, así que el sentimiento de HN de un modelo se contrae hacia 55\%. Esto evita que
 la puntuación de un modelo dependa de dónde se discute. La regla es uniforme en todo el
 sitio.
 
@@ -201,7 +209,7 @@ worth-it misma.
 
 \section{Cálculos}
 
-Consideramos la contracción con una proporción bruta fija. Sean $p_0 = 0.48$ y $M = 15$.
+Consideramos la contracción con una proporción bruta fija. Sean, para un solo canal, $p_0 = 0.48$ y $M = 15$.
 Para un modelo con un 70\% bruto de positivas, la puntuación worth-it en función del
 tamaño de muestra es
 

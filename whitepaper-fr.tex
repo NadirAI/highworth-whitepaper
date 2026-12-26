@@ -97,6 +97,16 @@ $\mathrm{Beta}(\alpha + k,\ \beta + n - k)$, et sa moyenne est
 = \frac{M p_0 + pos + 0.5 \cdot mix}{M + n}
 \end{equation}
 C'est le score worth-it. C'est la moyenne a posteriori d'un modèle Bêta-Binomial sous
+
+Lorsqu'un modèle est discuté sur plusieurs canaux, chaque canal $s$ apporte ses propres
+$k_s$ et $n_s$ avec un poids $w_s$ ($w_{\mathrm{github}} = 0.3$, les autres 1). La moyenne
+a priori $p_0$ est remplacée par la moyenne pondérée des taux de base par canal,
+$\bar p = \sum_s w_s p_s / \sum_s w_s$, et le score devient
+\begin{equation}
+\mathrm{score}
+= \frac{\sum_s w_s (pos_s + 0.5 \cdot mix_s) + M \bar p}{\sum_s w_s n_s + M}
+\end{equation}
+où $M$ est ajouté une fois par modèle, pas une fois par canal.
 une perte quadratique.
 
 L'effet est délibéré. Un modèle avec deux évaluations positives ne reçoit pas un score
@@ -112,12 +122,11 @@ serait enfoui sous eux.
 
 Nous fixons l'a priori par canal. Chaque canal a son propre taux de base $p_s$ --- le
 taux worth-it du canal dans tout le corpus. Les taux de base diffèrent fortement : les
-issues GitHub sont à 19\% positifs, Hacker News à 56\%, et Reddit à 49\%. Un seul a
+issues GitHub sont à 34\% positifs, Hacker News à 55\%, et Reddit à 50\%. Un seul a
 priori global ferait que le score d'un modèle reflète en partie où il est discuté plutôt
 que s'il en vaut la peine.
 
-Nous fixons $M = 15$ pour le score cumulé et $M = 10$ pour une seule semaine, appliqués
-par canal. Le score cumulé est plus conservateur ; le score hebdomadaire est plus
+Nous fixons $M = 15$ pour le score cumulé et $M = 10$ pour une seule semaine, ajoutés une fois par modèle, au-dessus de l'a priori moyenne pondérée par canal. Le score cumulé est plus conservateur ; le score hebdomadaire est plus
 réactif.
 
 Deux conséquences suivent, énoncées par souci de complétude. Premièrement, les taux de
@@ -131,11 +140,11 @@ rétroactivement.
 Des canaux différents ont des taux de base différents, donc chaque canal est contracté
 vers le sien.
 
-Un traqueur de bugs comme les issues GitHub est à 19\% positif --- il n'échantillonne pas
+Un traqueur de bugs comme les issues GitHub est à 34\% positif --- il n'échantillonne pas
 les utilisateurs ; il échantillonne les mécontents. Les personnes qui ouvrent des issues
 sont, par construction, celles pour qui le modèle a échoué. Donc le sentiment GitHub d'un
-modèle est contracté vers 19\%, pas vers un 48\% global. Les issues GitHub comptent aussi à 0,3 de poids --- un rapport de bug est un signal différent de le sentiment positif. Hacker News est à 56\% positif,
-donc le sentiment HN d'un modèle est contracté vers 56\%. Cela évite que le score d'un
+modèle est contracté vers 34\%, pas vers une moyenne globale. Les issues GitHub comptent aussi à 0,3 de poids --- un rapport de bug est un signal différent de le sentiment positif. Hacker News est à 55\% positif,
+donc le sentiment HN d'un modèle est contracté vers 55\%. Cela évite que le score d'un
 modèle dépende de l'endroit où il est discuté. La règle est uniforme sur tout le site.
 
 \section{Incertitude et classement}
@@ -202,7 +211,7 @@ le score worth-it lui-même.
 
 \section{Calculs}
 
-Considérons le rétrécissement à proportion brute fixe. Soient $p_0 = 0.48$ et $M = 15$.
+Considérons le rétrécissement à proportion brute fixe. Soient, pour un seul canal, $p_0 = 0.48$ et $M = 15$.
 Pour un modèle avec 70\% de positives en brut, le score worth-it en fonction de la taille
 d'échantillon est
 

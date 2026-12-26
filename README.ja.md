@@ -27,11 +27,14 @@
 Beta-Binomial モデルの事後平均です：
 
 ```
-score = (M·p₀ + pos + 0.5·mix) / (M + n)
+w_s   = 0.3 (GitHub issues), 1.0 otherwise
+avg_p = Σ w_s·p_s / Σ w_s
+score = (Σ w_s·(pos_s + 0.5·mix_s) + M·avg_p) / (Σ w_s·n_s + M)
+M     = 15 all-time / 10 weekly (once per model)
 ```
 
-- **チャネル別事前分布** —— 各コミュニティに独自の基準値（GitHub issue は約 19% ポジティブ、
-  Hacker News は約 56%）。スコアは「どこで議論されたか」に左右されません。
+- **チャネル別事前分布** —— 各コミュニティに独自の基準値（GitHub issue は約 34% ポジティブ、
+  Hacker News は約 55%）。スコアは「どこで議論されたか」に左右されません。
 - **保守的な順位付け** —— 事後分布の保守的下限（`p − 1.645·SE`）で並べ、点推定では並べません。
 - **3 つの公開シグナル** —— worth-it スコア、カテゴリ内グレード（A+…D）、価格調整済みバリュー指数、
   さらに**コンセンサス**（一致 ≠ 承認）。
